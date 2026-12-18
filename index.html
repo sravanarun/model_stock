@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Model Stock Command Center</title>
+  <link rel="preconnect" href="https://www.tanishq.co.in" crossorigin>
+  <link rel="preconnect" href="https://jewbridge.titanjew.in" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root,[data-theme="dark"]{
+      --bg:#11161D;--surface:#181F29;--surface-alt:#141A22;--surface-el:#202937;
+      --img-canvas:#E6E3DC;--border:#2A3545;--border-s:#3A485C;--text:#E8EEF5;
+      --muted:#93A2B6;--accent:#5FA6BC;--accent-h:#76BBD0;--accent-soft:rgba(95,166,188,.16);
+      --ok:#4BB57F;--ok-bg:rgba(75,181,127,.16);--warn:#E0A44B;--warn-bg:rgba(224,164,75,.16);
+      --err:#DF6E6E;--err-bg:rgba(223,110,110,.16);--shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+    [data-theme="light"]{
+      --bg:#DDE3E9;--surface:#EEF1F4;--surface-alt:#E4E8ED;--surface-el:#F7F9FB;
+      --img-canvas:#F0EDE7;--border:#C7D0DA;--border-s:#B0BCC9;--text:#18212B;
+      --muted:#566473;--accent:#255568;--accent-h:#1C4352;--accent-soft:#D6E4EA;
+      --ok:#246A46;--ok-bg:#DCECE3;--warn:#9E6313;--warn-bg:#F6EAD3;
+      --err:#9B3636;--err-bg:#F3DFDF;--shadow:0 6px 22px rgba(24,33,43,.08);
+    }
+    *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;}
+    html.no-scroll,body.no-scroll{overflow:hidden!important;touch-action:none;}
+    body{background:var(--bg);color:var(--text);margin:0;padding:10px 14px 76px;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+
+    #loginOverlay{position:fixed;inset:0;background:var(--bg);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;}
+    .login-card{background:var(--surface);border:1px solid var(--border-s);border-radius:14px;padding:24px;width:100%;max-width:370px;box-shadow:var(--shadow);}
+    .login-card h2{margin:0 0 4px;font-size:1.2rem;font-weight:800;}
+    .login-card p{margin:0 0 14px;font-size:.78rem;color:var(--muted);}
+    .fld-lbl{display:block;font-size:.68rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin:0 0 4px 2px;}
+    .fld-inp{width:100%;padding:9px 11px;background:var(--surface-alt);border:1px solid var(--border-s);color:var(--text);border-radius:8px;font-size:.9rem;font-weight:600;outline:none;margin-bottom:11px;}
+    .fld-inp:focus{border-color:var(--accent);}
+    .login-msg{font-size:.76rem;font-weight:600;margin-top:9px;text-align:center;display:none;}
+    .login-msg.err{color:var(--err);}.login-msg.info{color:var(--accent);}
+
+    .btn{background:var(--surface);color:var(--text);border:1px solid var(--border-s);padding:7px 12px;border-radius:7px;font-size:.76rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+    .btn:hover:not(:disabled){border-color:var(--accent);background:var(--surface-el);}
+    .btn:disabled{opacity:.4;cursor:not-allowed;}
+    .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+    .btn-primary:hover:not(:disabled){background:var(--accent-h);border-color:var(--accent-h);}
+    .btn-ok{background:var(--ok);color:#fff;border-color:var(--ok);}
+    .btn-err{background:var(--err-bg);color:var(--err);border-color:var(--err);}
+    .btn-xs{padding:3px 8px;font-size:.69rem;border-radius:5px;}
+
+    .topbar{width:100%;max-width:1320px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+    .brand{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+    .brand h1{margin:0;font-size:1.1rem;font-weight:800;}
+    .pill{font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);}
+    .pill-live{background:var(--ok-bg);color:var(--ok);}
+    .pill-muted{background:var(--surface);color:var(--muted);border:1px solid var(--border);}
+    .nav-tabs{display:inline-flex;background:var(--surface);border:1px solid var(--border-s);border-radius:9px;padding:3px;gap:3px;}
+    .nav-tabs button{background:none;border:none;color:var(--muted);padding:6px 12px;border-radius:6px;font-size:.76rem;font-weight:700;cursor:pointer;}
+    .nav-tabs button.active{background:var(--accent);color:#fff;}
+
+    .tab-pane{width:100%;max-width:1320px;display:none;flex-direction:column;gap:10px;}
+    .tab-pane.active{display:flex;}
+
+    .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;}
+    .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px;display:flex;flex-direction:column;gap:2px;}
+    .kpi-lbl{font-size:.64rem;text-transform:uppercase;font-weight:700;color:var(--muted);}
+    .kpi-val{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;}
+    .kpi-sub{font-size:.68rem;color:var(--muted);}
+
+    .ctrl-bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+    .search-box{flex:1;min-width:180px;background:var(--surface);border:1px solid var(--border-s);color:var(--text);padding:7px 10px;border-radius:8px;font-size:.8rem;outline:none;}
+    .search-box:focus{border-color:var(--accent);}
+    .sel-inp{background:var(--surface);border:1px solid var(--border-s);color:var(--text);padding:7px 9px;border-radius:8px;font-size:.76rem;font-weight:600;outline:none;cursor:pointer;}
+    .toggle-chk{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:700;background:var(--surface);border:1px solid var(--border-s);padding:6px 10px;border-radius:8px;cursor:pointer;}
+    .toggle-chk input{accent-color:var(--accent);margin:0;}
+
+    .table-card{background:var(--surface);border:1px solid var(--border);border-radius:11px;overflow:hidden;box-shadow:var(--shadow);}
+    .table-scroll{max-height:calc(100vh - 250px);overflow:auto;}
+    .ag-table{width:100%;border-collapse:collapse;font-size:.76rem;text-align:left;}
+    .ag-table th{position:sticky;top:0;background:var(--surface-el);color:var(--muted);font-size:.65rem;text-transform:uppercase;padding:9px 9px;border-bottom:1px solid var(--border-s);z-index:2;white-space:nowrap;}
+    .ag-table td{padding:8px 9px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;vertical-align:middle;}
+    .ag-table tbody tr{cursor:pointer;}
+    .ag-table tbody tr:hover{background:var(--accent-soft);}
+    .ag-name{font-weight:700;max-width:340px;word-break:break-word;}
+
+    .badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;font-size:.67rem;font-weight:800;white-space:nowrap;}
+    .b-short{background:var(--err-bg);color:var(--err);}.b-ok{background:var(--ok-bg);color:var(--ok);}
+    .b-warn{background:var(--warn-bg);color:var(--warn);}.b-info{background:var(--accent-soft);color:var(--accent);}
+    .b-muted{background:var(--surface-alt);color:var(--muted);border:1px solid var(--border);}
+
+    .ag-banner{display:none;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:9px 13px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+    .ag-banner.show{display:flex;}
+    .prog-bar{width:140px;height:8px;background:var(--surface-alt);border-radius:999px;overflow:hidden;border:1px solid var(--border);}
+    .prog-fill{height:100%;background:var(--ok);width:0%;transition:width .2s;}
+
+    .mode-pills{display:inline-flex;background:var(--surface);border:1px solid var(--border-s);border-radius:8px;padding:2px;gap:2px;}
+    .mode-pills button{background:none;border:none;color:var(--muted);padding:5px 9px;border-radius:6px;font-size:.72rem;font-weight:700;cursor:pointer;}
+    .mode-pills button.active{background:var(--accent);color:#fff;}
+
+    .grid-stage{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;}
+    .grid-stage.active{display:grid;}
+    .grid-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;}
+    .grid-card:hover{border-color:var(--accent);box-shadow:var(--shadow);}
+    .grid-card.has-pick{border-color:var(--ok);}
+    .grid-img-wrap{width:100%;aspect-ratio:1/1;background:var(--img-canvas);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+    .grid-img-wrap img{width:100%;height:100%;object-fit:contain;padding:6px;mix-blend-mode:multiply;opacity:0;transition:opacity .15s;}
+    .grid-img-wrap img.loaded{opacity:1;}
+    .grid-ph{position:absolute;color:#6E7B88;font-size:.68rem;font-weight:600;}
+    .grid-tag-tl{position:absolute;top:6px;left:6px;display:flex;gap:4px;flex-wrap:wrap;}
+    .grid-pick-btn{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:1px solid var(--border-s);background:rgba(255,255,255,.92);color:#18212B;font-weight:800;font-size:.88rem;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:3;}
+    .grid-pick-btn.picked{background:var(--ok);border-color:var(--ok);color:#fff;}
+    .grid-body{padding:8px 10px;display:flex;flex-direction:column;gap:2px;}
+
+    .stage-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px;display:flex;gap:18px;align-items:flex-start;box-shadow:var(--shadow);}
+    .image-col{width:460px;min-width:460px;position:sticky;top:12px;}
+    .image-frame{width:100%;aspect-ratio:1/1;background:var(--img-canvas);border-radius:10px;border:1px solid var(--border);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:zoom-in;}
+    .image-frame img{width:100%;height:100%;object-fit:contain;padding:8px;mix-blend-mode:multiply;opacity:0;transition:opacity .15s;}
+    .img-loader{position:absolute;inset:0;background:var(--img-canvas);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#556270;font-size:.76rem;font-weight:600;z-index:4;}
+    .spinner{width:26px;height:26px;border:3px solid #C7CFD8;border-top-color:#255568;border-radius:50%;animation:spin .75s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .img-fb{display:none;color:#556270;font-size:.8rem;font-weight:700;z-index:5;}
+    .zoom-tag{position:absolute;bottom:8px;right:8px;background:rgba(15,20,28,.72);color:#fff;padding:3px 7px;border-radius:5px;font-size:.65rem;font-weight:600;pointer-events:none;}
+    .angle-strip{display:none;gap:6px;margin-top:8px;justify-content:center;flex-wrap:wrap;}
+    .angle-strip.show{display:flex;}
+    .angle-thumb{width:54px;height:54px;border-radius:7px;background:var(--img-canvas);border:2px solid var(--border);padding:2px;cursor:pointer;overflow:hidden;}
+    .angle-thumb.active{border-color:var(--accent);}
+    .angle-thumb img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;}
+
+    .info-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;}
+    .hero-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;}
+    .des-code{font-size:1.35rem;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+    .des-ag{font-size:.74rem;color:var(--muted);margin-top:2px;word-break:break-word;}
+    .inline-strip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+    .inline-strip b{color:var(--text);}.inline-strip .sep{opacity:.35;}.inline-strip .hi{color:var(--accent);font-weight:800;}
+
+    .tray{background:var(--surface-alt);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+    .tray-head{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;background:var(--surface-el);border-bottom:1px solid var(--border);font-size:.72rem;font-weight:800;}
+    .tray-scroll{max-height:310px;overflow:auto;}
+    .tray-table{width:100%;border-collapse:collapse;font-size:.73rem;text-align:left;}
+    .tray-table th{position:sticky;top:0;background:var(--surface-el);color:var(--muted);font-size:.63rem;text-transform:uppercase;padding:6px;border-bottom:1px solid var(--border);z-index:2;white-space:nowrap;}
+    .tray-table td{padding:6px;border-bottom:1px solid var(--border);white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:middle;}
+    .tray-table tbody tr{cursor:pointer;border-left:3px solid transparent;}
+    .tray-table tbody tr:hover{background:var(--surface-el);}
+    .tray-table tbody tr.row-picked{background:var(--ok-bg);border-left-color:var(--ok);}
+    .tray-table tbody tr.row-uploaded{background:var(--warn-bg);border-left-color:var(--warn);}
+    .mini-sel,.mini-qty,.mini-rem{background:var(--surface);color:var(--text);border:1px solid var(--border-s);border-radius:5px;padding:2px 5px;font-size:.7rem;font-weight:700;outline:none;}
+    .mini-qty{width:42px;text-align:center;}.mini-rem{width:105px;font-weight:500;border-style:dashed;}
+    .key-num{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:3px;background:var(--surface);border:1px solid var(--border-s);font-size:.6rem;font-weight:800;font-family:monospace;margin-right:4px;color:var(--muted);}
+
+    .bottom-nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:1320px;background:var(--surface);border:1px solid var(--border-s);border-radius:10px;padding:7px 13px;display:none;justify-content:space-between;align-items:center;box-shadow:var(--shadow);z-index:400;}
+    .bottom-nav.show{display:flex;}
+    .jump-inp{width:56px;padding:4px 5px;text-align:center;background:var(--surface-alt);border:1px solid var(--border-s);color:var(--text);border-radius:6px;font-weight:700;font-size:.76rem;}
+
+    .backdrop{display:none;position:fixed;inset:0;background:rgba(10,14,20,.55);z-index:5000;backdrop-filter:blur(2px);}
+    .backdrop.active{display:block;}
+    .drawer{position:fixed;top:0;right:-480px;width:450px;max-width:95vw;height:100vh;height:100dvh;background:var(--surface);border-left:1px solid var(--border-s);z-index:5001;transition:right .2s;display:flex;flex-direction:column;box-shadow:var(--shadow);}
+    .drawer.active{right:0;}
+    .drawer-head{padding:13px 15px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+    .drawer-head h3{margin:0;font-size:.98rem;}
+    .drawer-close{background:none;border:none;font-size:1.35rem;color:var(--muted);cursor:pointer;}
+    .drawer-body{flex:1;min-height:0;overflow-y:auto;padding:11px 13px;}
+    .drawer-foot{padding:11px 13px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px;}
+
+    .draft-item{display:flex;gap:9px;background:var(--surface-el);border:1px solid var(--border);border-radius:9px;padding:8px;margin-bottom:8px;align-items:flex-start;}
+    .draft-thumb{width:58px;height:58px;border-radius:6px;background:var(--img-canvas);object-fit:contain;padding:2px;mix-blend-mode:multiply;flex-shrink:0;cursor:pointer;}
+    .draft-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+    .draft-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.78rem;font-weight:800;}
+    .draft-sub{font-size:.69rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .draft-ctrls{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+
+    .hist-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:10px;}
+    .hist-head{padding:10px 13px;background:var(--surface-el);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,14,20,.86);backdrop-filter:blur(5px);z-index:9000;align-items:center;justify-content:center;padding:14px;}
+    .modal-overlay.active{display:flex;}
+    .lb-wrap{width:96vw;max-width:1180px;display:flex;flex-direction:column;gap:10px;}
+    .lb-stage{width:100%;height:calc(100vh - 120px);background:var(--img-canvas);border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+    .lb-stage img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply;}
+
+    @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr);}.grid-stage{grid-template-columns:repeat(3,1fr);}}
+    @media(max-width:920px){.stage-card{flex-direction:column;padding:12px;}.image-col{width:100%;min-width:0;position:relative;top:0;}.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+    @media(max-width:640px){.grid-stage{grid-template-columns:repeat(2,1fr);gap:8px;}}
+  </style>
+</head>
+<body>
+
+  <div id="loginOverlay">
+    <div class="login-card">
+      <h2>Model Stock Command Center</h2>
+      <p>Sign in with your store code &amp; password to unlock live norms, suggestions &amp; Firebase sync.</p>
+      <label class="fld-lbl">Store Code (BTQ)</label>
+      <input type="text" id="inStore" class="fld-inp" placeholder="e.g. MAI" value="MAI" style="text-transform:uppercase;">
+      <label class="fld-lbl">Store Password</label>
+      <input type="password" id="inPass" class="fld-inp" placeholder="Enter store password" onkeydown="if(event.key==='Enter') doLogin()">
+      <label class="fld-lbl">Your Name (for Excel &amp; Live Sync)</label>
+      <input type="text" id="inUser" class="fld-inp" placeholder="e.g. Sravan" onkeydown="if(event.key==='Enter') doLogin()">
+      <button class="btn btn-primary" id="btnLogin" style="width:100%;justify-content:center;padding:10px;" onclick="doLogin()">Unlock Store Workspace</button>
+      <div id="loginMsg" class="login-msg info"></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>MS Command Center</h1>
+      <span class="pill" id="pillStore">MAI</span>
+      <span class="pill pill-muted" id="pillDate">-</span>
+      <span class="pill pill-live">● Live Sync</span>
+    </div>
+    <div class="nav-tabs">
+      <button id="tabBtnNorms" class="active" onclick="switchTab('norms')">📊 AG Norms</button>
+      <button id="tabBtnPicker" onclick="switchTab('picker')">💎 Visual Picker</button>
+      <button id="tabBtnHistory" onclick="switchTab('history')">🕒 History (<span id="histPendingBadge">0</span>)</button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button class="btn" id="btnTheme" onclick="toggleTheme()" title="Switch Theme">☀️</button>
+      <button class="btn btn-primary" onclick="toggleDraftDrawer(true)">🛍 Drafts (<span id="draftCountBadge">0</span>)</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: AG NORMS -->
+  <section class="tab-pane active" id="paneNorms">
+    <div class="kpi-grid">
+      <div class="kpi-card"><span class="kpi-lbl">Active Norm AGs</span><span class="kpi-val" id="kpiNormAgs">0</span><span class="kpi-sub">Base Norm Qty &gt; 0</span></div>
+      <div class="kpi-card"><span class="kpi-lbl">Shortage AGs</span><span class="kpi-val" id="kpiShortAgs" style="color:var(--err);">0</span><span class="kpi-sub">Need MS additions</span></div>
+      <div class="kpi-card"><span class="kpi-lbl">Total Shortage</span><span class="kpi-val" id="kpiShortQty" style="color:var(--err);">0</span><span class="kpi-sub">Target designs needed</span></div>
+      <div class="kpi-card"><span class="kpi-lbl">Drafts Picked</span><span class="kpi-val" id="kpiDrafts" style="color:var(--ok);">0</span><span class="kpi-sub">Live Firebase cart</span></div>
+      <div class="kpi-card"><span class="kpi-lbl">Pending Uploaded</span><span class="kpi-val" id="kpiPendingUp" style="color:var(--warn);">0</span><span class="kpi-sub">Awaiting system update</span></div>
+    </div>
+    <div class="ctrl-bar">
+      <input type="text" class="search-box" id="normSearch" placeholder="Search AG, Category, Need State, Band..." oninput="renderNormsTable()">
+      <select class="sel-inp" id="normCat" onchange="renderNormsTable()"><option value="">All Categories</option></select>
+      <select class="sel-inp" id="normCluster" onchange="renderNormsTable()"><option value="">All Clusters</option><option value="PLAIN">PLAIN</option><option value="STUDDED">STUDDED</option><option value="MIA">MIA</option></select>
+      <select class="sel-inp" id="normClass" onchange="renderNormsTable()"><option value="">All Classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option></select>
+      <label class="toggle-chk"><input type="checkbox" id="normShortOnly" checked onchange="renderNormsTable()"> Shortage Only</label>
+    </div>
+    <div class="table-card"><div class="table-scroll">
+      <table class="ag-table">
+        <thead><tr><th>AG</th><th>Category</th><th>Cluster</th><th>Cls</th><th style="text-align:right;">Norm Qty</th><th style="text-align:right;">Norm Wt/Val</th><th style="text-align:right;">Active MS</th><th style="text-align:right;">Align %</th><th style="text-align:right;">Shortage</th><th style="text-align:right;">Picked</th><th style="text-align:right;">Pending</th><th></th></tr></thead>
+        <tbody id="normsBody"></tbody>
+      </table>
+    </div></div>
+  </section>
+
+  <!-- TAB 2: VISUAL PICKER -->
+  <section class="tab-pane" id="panePicker">
+    <div class="ag-banner" id="agBanner">
+      <div><div style="font-size:.84rem;font-weight:800;" id="agBannerTitle">-</div><div style="font-size:.72rem;color:var(--muted);margin-top:2px;" id="agBannerSub">-</div></div>
+      <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+        <div class="prog-bar"><div class="prog-fill" id="agProgFill"></div></div>
+        <span class="badge b-info" id="agProgText">0 / 0</span>
+        <button class="btn btn-xs" onclick="clearActiveAg()">✕ All AGs</button>
+      </div>
+    </div>
+    <div class="ctrl-bar">
+      <input type="text" class="search-box" id="pickSearch" placeholder="Search Design, SKU, AG, Complexity, Finding..." oninput="debouncePickFilter()">
+      <div class="mode-pills">
+        <button id="mNew" class="active" onclick="setPickMode('new')">New / Blank</button>
+        <button id="mActive" onclick="setPickMode('active')">Active MS</button>
+        <button id="mAll" onclick="setPickMode('all')">All</button>
+      </div>
+      <div class="mode-pills">
+        <button id="vFocus" class="active" onclick="setViewMode('focus')">▣ Focus</button>
+        <button id="vGrid" onclick="setViewMode('grid')">⊞ Grid</button>
+      </div>
+      <select class="sel-inp" id="pickSort" onchange="applyPickerFilters()">
+        <option value="nat_desc">National Sales ↓</option><option value="uni_desc">Unified Reg ↓</option>
+        <option value="reg_desc">Region Sales ↓</option><option value="btq_desc">BTQ Sales ↓</option>
+        <option value="wt_asc">Weight ↑</option><option value="wt_desc">Weight ↓</option><option value="default">Default</option>
+      </select>
+      <label class="toggle-chk"><input type="checkbox" id="hideExcl" checked onchange="applyPickerFilters()"> Hide Excl</label>
+      <button class="btn btn-xs" id="btnBackGrid" style="display:none;" onclick="setViewMode('grid')">← Back to Grid</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:var(--muted);flex-wrap:wrap;gap:8px;">
+      <div>Showing <b id="pickDesignsCnt" style="color:var(--text);">0</b> designs (<span id="pickSkusCnt">0</span> SKUs)</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span>Default Pick Tag:</span>
+        <select class="mini-sel" id="defaultTagSel"><option value="MTAR">MTAR</option><option value="R-NPI">R-NPI</option><option value="S-NPI">S-NPI</option><option value="IN-Active">IN-Active</option><option value="Blocklist">Blocklist</option></select>
+      </div>
+    </div>
+
+    <div class="grid-stage" id="gridStage"></div>
+
+    <div class="stage-card" id="focusStage">
+      <div class="image-col">
+        <div class="image-frame" onclick="openLightbox()">
+          <div class="img-loader" id="imgLoader"><div class="spinner"></div><span>Loading...</span></div>
+          <img id="mainImg" alt="Design" decoding="async">
+          <div class="img-fb" id="imgFb">🖼️ Image Unavailable</div>
+          <div class="zoom-tag">🔍 Tap or Press Z</div>
+        </div>
+        <div class="angle-strip" id="angleStrip"></div>
+      </div>
+      <div class="info-col">
+        <div class="hero-head">
+          <div><div class="des-code" id="dispDesign">---</div><div class="des-ag" id="dispAg">---</div></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <span class="badge b-warn" id="badgeOtherAg" style="display:none;">⚠ Other AG</span>
+            <span class="badge b-warn" id="badgeUploaded" style="display:none;">⏳ Uploaded</span>
+            <span class="badge b-ok" id="badgePicked" style="display:none;">✓ Picked</span>
+          </div>
+        </div>
+        <div class="inline-strip">
+          <span>Sales:</span><span>BTQ <b id="sBtq">-</b></span><span class="sep">|</span>
+          <span>Clus <b id="sClus">-</b></span><span class="sep">|</span><span>Reg <b id="sReg">-</b></span><span class="sep">|</span>
+          <span>Uni <b id="sUni">-</b></span><span class="sep">|</span><span>Nat <b class="hi" id="sNat">-</b></span>
+          <span class="sep">•</span><span>HBT <b id="sHbt">-</b></span><span class="sep">|</span><span>Type <b id="sType">-</b></span>
+        </div>
+        <div class="inline-strip">
+          <span>Karat <b id="cKarat">-</b></span><span class="sep">|</span><span>Gross <b id="cGwt">-</b></span><span class="sep">|</span>
+          <span>Net <b id="cNwt">-</b></span><span class="sep">|</span><span>Stone <b id="cSwt">-</b></span><span class="sep">|</span>
+          <span>MC <b id="cMc">-</b></span><span class="sep">|</span><span>Live Est <b class="hi" id="cPrice">-</b></span>
+        </div>
+        <div class="tray">
+          <div class="tray-head"><span>Variants (<span id="trayCnt">0</span>) • Keys: 1–9 Pick, ←/→ Design, Z Zoom</span><span id="trayPickedInfo" style="color:var(--ok);"></span></div>
+          <div class="tray-scroll">
+            <table class="tray-table">
+              <thead><tr><th style="width:44px;">Pick</th><th>Variant SKU</th><th>Sz</th><th>Find</th><th>Prol</th><th style="text-align:right;">Wt</th><th style="text-align:right;">Est ₹</th><th>Cur MS</th><th>Req Status</th><th>Qty</th><th>Remark</th></tr></thead>
+              <tbody id="trayBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: UPLOAD HISTORY -->
+  <section class="tab-pane" id="paneHistory">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:.95rem;font-weight:800;">Upload History &amp; Live Status Reconciliation</div>
+        <div style="font-size:.74rem;color:var(--muted);">Auto-compares uploaded requests against the latest <b>suggestion_report.xlsx</b>.</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn" onclick="closeAllCompletedHistory()">✓ Close All Completed</button>
+        <button class="btn btn-primary" onclick="exportPendingHistoryExcel()">📥 Re-Export Pending Excel</button>
+      </div>
+    </div>
+    <div id="historyContainer"></div>
+  </section>
+
+  <!-- Sticky Bottom Nav -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="btn" id="btnPrev" onclick="navStep(-1)">← Prev</button>
+    <div style="display:flex;align-items:center;gap:6px;font-size:.76rem;color:var(--muted);">
+      <span id="navUnit">Design</span>
+      <input type="number" class="jump-inp" id="jumpInp" min="1" onchange="navJump(this.value)">
+      <span>of <b id="navTotal" style="color:var(--text);">0</b></span>
+    </div>
+    <button class="btn" id="btnNext" onclick="navStep(1)">Next →</button>
+  </nav>
+
+  <!-- Drafts Drawer -->
+  <div class="backdrop" id="draftBackdrop" onclick="toggleDraftDrawer(false)"></div>
+  <aside class="drawer" id="draftDrawer">
+    <div class="drawer-head"><h3>Live Drafts (<span id="draftDrawerCnt">0</span>)</h3><button class="drawer-close" onclick="toggleDraftDrawer(false)">×</button></div>
+    <div style="padding:8px 13px;border-bottom:1px solid var(--border);display:flex;gap:6px;">
+      <select class="sel-inp" id="draftFilterUser" style="flex:1;padding:5px 7px;font-size:.73rem;" onchange="renderDraftDrawer()"><option value="">All Users</option></select>
+      <select class="sel-inp" id="draftFilterTag" style="flex:1;padding:5px 7px;font-size:.73rem;" onchange="renderDraftDrawer()">
+        <option value="">All Tags</option><option value="MTAR">MTAR</option><option value="R-NPI">R-NPI</option>
+        <option value="S-NPI">S-NPI</option><option value="IN-Active">IN-Active</option><option value="Blocklist">Blocklist</option>
+      </select>
+    </div>
+    <div class="drawer-body" id="draftBody"></div>
+    <div class="drawer-foot">
+      <button class="btn btn-primary" style="justify-content:center;" onclick="exportWorkingExcel()">📊 Download Copy-Paste Excel</button>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-ok" style="flex:1;justify-content:center;" onclick="markDraftsUploaded()">✔ Mark as Uploaded</button>
+        <button class="btn btn-err" onclick="clearAllDrafts()">Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Lightbox -->
+  <div class="modal-overlay" id="lbModal" onclick="if(event.target.id==='lbModal') closeLightbox()">
+    <div class="lb-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;">
+        <b id="lbTitle" style="font-family:monospace;font-size:1.05rem;"></b>
+        <button class="btn" onclick="closeLightbox()">✕ Close</button>
+      </div>
+      <div class="lb-stage"><img id="lbImg" alt="Zoom"></div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAZNMRJsuzfo0iYk22-LGmG47cIp-XfK5o",
+      authDomain: "tanishq-ms-working.firebaseapp.com",
+      databaseURL: "https://tanishq-ms-working-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tanishq-ms-working",
+      storageBucket: "tanishq-ms-working.firebasestorage.app",
+      messagingSenderId: "217184824687",
+      appId: "1:217184824687:web:cf12d3e98aabee82f94c9a"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const TANISHQ_CDN = "https://www.tanishq.co.in/on/demandware.static/-/Sites-Tanishq-product-catalog/default/images/hi-res/";
+    const JEWBRIDGE_BASE = "https://jewbridge.titanjew.in/CatalogImages/api/ImageFetch/?Type=ProductImages&ImageName=";
+
+    let currentStore = "", currentUser = "", reportMeta = {};
+    let ratesConfig = { gstPct: 3, rates: { "22 K": 11750, "Pt 950": 5340 } };
+    let masterKarat = [], masterImgMap = {}, masterSpecs = {};
+    let storeNorms = [], normByAg = new Map(), allSkus = [], skuByCode = new Map(), designAllSkus = new Map();
+    let draftsMap = {}, uploadsMap = {}, pendingUploadedBySku = new Map();
+
+    let activeTab = "norms", activeAg = "", pickMode = "new", viewMode = "focus", cameFromGrid = false;
+    let filteredDesigns = [], currentIdx = 0, currentAngle = 1, gridPage = 0;
+    const GRID_PAGE_SIZE = 24, imgLoadedSet = new Set();
+    let gridObserver = null;
+
+    (function init() {
+      const th = localStorage.getItem("ms_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", th);
+      document.getElementById("btnTheme").innerText = th === "dark" ? "☀️" : "🌙";
+      document.getElementById("inUser").value = localStorage.getItem("ms_user") || "Sravan";
+      document.getElementById("inStore").value = localStorage.getItem("ms_store") || "MAI";
+    })();
+
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("ms_theme", next);
+      document.getElementById("btnTheme").innerText = next === "dark" ? "☀️" : "🌙";
+    }
+
+    function b64ToBytes(b64) {
+      const bin = atob(b64), out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function gunzipJson(ab) {
+      const ds = new DecompressionStream("gzip");
+      return JSON.parse(await new Response(new Response(ab).body.pipeThrough(ds)).text());
+    }
+
+    async function doLogin() {
+      const btq = document.getElementById("inStore").value.trim().toUpperCase();
+      const pass = document.getElementById("inPass").value.trim();
+      const user = document.getElementById("inUser").value.trim() || "Staff";
+      const msg = document.getElementById("loginMsg"), btn = document.getElementById("btnLogin");
+      if (!btq || !pass) { msg.className = "login-msg err"; msg.innerText = "Enter Store Code & Password."; msg.style.display = "block"; return; }
+      btn.disabled = true; msg.className = "login-msg info"; msg.innerText = `Decrypting ${btq} & loading specs...`; msg.style.display = "block";
+
+      try {
+        const ts = Date.now();
+        const [storeRes, masterRes, ratesRes] = await Promise.all([
+          fetch(`stores/${btq.toLowerCase()}.enc?t=${ts}`),
+          fetch(`shared/master_specs.json.gz?t=${ts}`),
+          fetch(`shared/rates.json?t=${ts}`).catch(() => null)
+        ]);
+        if (!storeRes.ok) throw new Error(`Store file stores/${btq.toLowerCase()}.enc not found.`);
+        if (ratesRes && ratesRes.ok) ratesConfig = await ratesRes.json();
+
+        const enc = await storeRes.json();
+        const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+        const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64ToBytes(enc.s), iterations: 100000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+        const dec = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(enc.i) }, key, b64ToBytes(enc.c));
+        const storePayload = await gunzipJson(dec);
+
+        if (masterRes && masterRes.ok) {
+          const mp = await gunzipJson(await masterRes.arrayBuffer());
+          masterKarat = mp.k || []; masterImgMap = mp.img || {}; masterSpecs = mp.s || {};
+        }
+
+        currentStore = btq; currentUser = user;
+        localStorage.setItem("ms_store", btq); localStorage.setItem("ms_user", user);
+        hydrateStoreData(storePayload);
+        connectFirebase(btq);
+        document.getElementById("pillStore").innerText = `${btq} • ${user}`;
+        document.getElementById("pillDate").innerText = reportMeta.date || "Latest";
+        document.getElementById("loginOverlay").style.display = "none";
+      } catch (e) {
+        console.error(e);
+        msg.className = "login-msg err";
+        msg.innerText = e.message && e.message.includes("not found") ? e.message : "Incorrect password or invalid store file.";
+      } finally { btn.disabled = false; }
+    }
+
+    function hydrateStoreData(payload) {
+      reportMeta = payload.meta || {};
+      storeNorms = payload.norms || [];
+      normByAg.clear();
+      const catSet = new Set();
+      storeNorms.forEach(n => { normByAg.set(n.ag, n); if (n.cat) catSet.add(n.cat); });
+      document.getElementById("normCat").innerHTML = `<option value="">All Categories</option>` + Array.from(catSet).sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+
+      const d = payload.d;
+      allSkus = new Array(payload.r.length);
+      skuByCode.clear(); designAllSkus.clear();
+      for (let i = 0; i < payload.r.length; i++) {
+        const r = payload.r[i], sku = r[0], des = r[1], ag = d.ag[r[2]] || "", norm = normByAg.get(ag);
+        const obj = {
+          sku, design: des, ag, cat: norm ? norm.cat : (ag.split("|")[2] || ""), cl: norm ? norm.cl : "",
+          wt: r[3] || 0, val: r[4] || 0, skuType: d.st[r[5]] || "", msStatus: d.ms[r[6]] || "",
+          bufQty: r[7], msCheck: d.mc[r[8]] || "", excl: d.ex[r[9]] || "",
+          btq: r[10], clus: r[11], reg: r[12], uni: r[13], nat: r[14],
+          hbt: d.hb[r[15]] || "", comp: d.cp[r[16]] || "", attr: d.at[r[17]] || "", cdate: d.cd[r[18]] || "",
+          size: sku.length >= 10 ? sku[9] : "", find: sku.length >= 11 ? sku[10] : "", prol: sku.length >= 14 ? sku.slice(12, 14) : ""
+        };
+        allSkus[i] = obj; skuByCode.set(sku, obj);
+        let arr = designAllSkus.get(des); if (!arr) { arr = []; designAllSkus.set(des, arr); } arr.push(obj);
+      }
+      renderNormsTable(); applyPickerFilters();
+    }
+
+    function connectFirebase(btq) {
+      db.ref(`ms_working/${btq}/drafts`).on("value", s => { draftsMap = s.val() || {}; onLiveDataChanged(); });
+      db.ref(`ms_working/${btq}/uploads`).on("value", s => { uploadsMap = s.val() || {}; rebuildPendingUploadsIndex(); onLiveDataChanged(); });
+    }
+
+    function rebuildPendingUploadsIndex() {
+      pendingUploadedBySku.clear();
+      Object.values(uploadsMap).forEach(b => {
+        if (!b || !b.items) return;
+        Object.values(b.items).forEach(it => {
+          if (it.closed) return;
+          const live = skuByCode.get(it.sku), cur = live ? live.msStatus : "";
+          const done = cur && it.reqStatus && cur.toUpperCase() === it.reqStatus.toUpperCase();
+          if (!done) pendingUploadedBySku.set(it.sku, { batchId: b.id, reqStatus: it.reqStatus, date: b.date });
+        });
+      });
+    }
+
+    function onLiveDataChanged() {
+      const cnt = Object.keys(draftsMap).length;
+      document.getElementById("draftCountBadge").innerText = cnt;
+      document.getElementById("draftDrawerCnt").innerText = cnt;
+      document.getElementById("histPendingBadge").innerText = pendingUploadedBySku.size;
+      renderNormsTable(); updateActiveAgBanner();
+      if (activeTab === "picker") { viewMode === "grid" ? renderGridView() : renderFocusDesign(); }
+      if (activeTab === "history") renderHistoryTab();
+      if (document.getElementById("draftDrawer").classList.contains("active")) renderDraftDrawer();
+    }
+
+    function getRate(kStr) {
+      const k = (kStr || "").trim().toUpperCase(), b22 = Number((ratesConfig.rates && ratesConfig.rates["22 K"]) || 11750);
+      if (k.includes("PT") || k.includes("95")) return Number((ratesConfig.rates && ratesConfig.rates["Pt 950"]) || 5340);
+      const m = k.match(/^(\d+(\.\d+)?)\s*K/);
+      return m ? Math.round(b22 * (parseFloat(m[1]) / 22) * 100) / 100 : b22;
+    }
+
+    function getLiveSpecAndPrice(s) {
+      const sp = masterSpecs[s.sku];
+      if (!sp) return { karat: "-", gwt: s.wt, nwt: 0, swt: 0, mcTxt: "-", total: s.val };
+      const karat = masterKarat[sp[0]] || "-", gwt = sp[1], nwt = sp[2], swt = sp[3], schg = sp[5], mcVal = sp[6], mcType = sp[7];
+      const gst = Number(ratesConfig.gstPct || 3);
+      if (mcType === 3) return { karat, gwt, nwt, swt, mcTxt: "MRP", total: mcVal * (1 + gst / 100) };
+      const gold = nwt * getRate(karat);
+      let mc = 0, mcTxt = "-";
+      if (mcType === 0) { mc = gold * mcVal; mcTxt = `${(mcVal * 100).toFixed(1)}%`; }
+      else if (mcType === 2) { mc = nwt * mcVal; mcTxt = `₹${Math.round(mcVal)}/g`; }
+      else { mc = mcVal; mcTxt = `₹${Math.round(mcVal)}`; }
+      return { karat, gwt, nwt, swt, mcTxt, total: (gold + schg + mc) * (1 + gst / 100) };
+    }
+
+    function getDesignImgUrl(des, angle = 1) {
+      const info = masterImgMap[des];
+      if (info && info[0] && info[1] > 0) return `${TANISHQ_CDN}${info[0]}_${Math.max(1, Math.min(angle, info[1]))}.jpg`;
+      return `${JEWBRIDGE_BASE}${des}.jpg`;
+    }
+    function fmtINR(n) { return "₹" + Math.round(n || 0).toLocaleString("en-IN"); }
+    function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ["norms", "picker", "history"].forEach(t => {
+        const cap = t[0].toUpperCase() + t.slice(1);
+        document.getElementById(`pane${cap}`).classList.toggle("active", t === tab);
+        document.getElementById(`tabBtn${cap}`).classList.toggle("active", t === tab);
+      });
+      document.getElementById("bottomNav").classList.toggle("show", tab === "picker");
+      if (tab === "picker") { viewMode === "grid" ? renderGridView() : renderFocusDesign(); }
+      else if (tab === "history") renderHistoryTab();
+    }
+
+    function renderNormsTable() {
+      const q = document.getElementById("normSearch").value.trim().toLowerCase();
+      const cat = document.getElementById("normCat").value, cl = document.getElementById("normCluster").value;
+      const cls = document.getElementById("normClass").value, shortOnly = document.getElementById("normShortOnly").checked;
+      const draftByAg = {}, pendByAg = {};
+      Object.values(draftsMap).forEach(d => { draftByAg[d.ag] = (draftByAg[d.ag] || 0) + 1; });
+      pendingUploadedBySku.forEach((_, sku) => { const s = skuByCode.get(sku); if (s) pendByAg[s.ag] = (pendByAg[s.ag] || 0) + 1; });
+
+      let aAgs = 0, sAgs = 0, tShort = 0;
+      storeNorms.forEach(n => { if (n.bnQty > 0) aAgs++; if (n.short > 0) { sAgs++; tShort += n.short; } });
+      document.getElementById("kpiNormAgs").innerText = aAgs.toLocaleString("en-IN");
+      document.getElementById("kpiShortAgs").innerText = sAgs.toLocaleString("en-IN");
+      document.getElementById("kpiShortQty").innerText = tShort.toLocaleString("en-IN");
+      document.getElementById("kpiDrafts").innerText = Object.keys(draftsMap).length.toLocaleString("en-IN");
+      document.getElementById("kpiPendingUp").innerText = pendingUploadedBySku.size.toLocaleString("en-IN");
+
+      const list = storeNorms.filter(n => {
+        if (shortOnly && n.short <= 0) return false;
+        if (cat && n.cat !== cat) return false;
+        if (cl && n.cl !== cl) return false;
+        if (cls && n.cls !== cls) return false;
+        if (q && !`${n.ag} ${n.cat} ${n.ns} ${n.band}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => b.short - a.short);
+
+      document.getElementById("normsBody").innerHTML = list.map(n => {
+        const pk = draftByAg[n.ag] || 0, pd = pendByAg[n.ag] || 0, unit = n.cl === "PLAIN" ? "kg" : "L";
+        const alnCls = n.alnPct >= 90 ? "b-ok" : (n.alnPct >= 65 ? "b-warn" : "b-short");
+        const safeAg = n.ag.replace(/'/g, "\\'");
+        return `<tr onclick="openAgInPicker('${safeAg}')">
+          <td class="ag-name">${esc(n.ag)}</td><td>${esc(n.cat || "-")}</td><td><span class="badge b-muted">${esc(n.cl || "-")}</span></td><td><b>${esc(n.cls || "-")}</b></td>
+          <td style="text-align:right;"><b>${n.bnQty}</b></td><td style="text-align:right;">${n.bnWt} ${unit}</td><td style="text-align:right;">${n.actMs}</td>
+          <td style="text-align:right;"><span class="badge ${alnCls}">${n.alnPct}%</span></td>
+          <td style="text-align:right;"><span class="badge ${n.short > 0 ? "b-short" : "b-ok"}">${n.short}</span></td>
+          <td style="text-align:right;">${pk > 0 ? `<span class="badge b-ok">${pk}</span>` : "-"}</td>
+          <td style="text-align:right;">${pd > 0 ? `<span class="badge b-warn">${pd}</span>` : "-"}</td>
+          <td><button class="btn btn-xs btn-primary" onclick="event.stopPropagation();openAgInPicker('${safeAg}')">Work →</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="12" style="text-align:center;padding:28px;color:var(--muted);">No matching AGs.</td></tr>`;
+    }
+
+    function openAgInPicker(ag) { activeAg = ag; pickMode = "new"; syncModePills(); updateActiveAgBanner(); applyPickerFilters(); switchTab("picker"); }
+    function clearActiveAg() { activeAg = ""; updateActiveAgBanner(); applyPickerFilters(); }
+
+    function updateActiveAgBanner() {
+      const ban = document.getElementById("agBanner");
+      if (!activeAg) { ban.classList.remove("show"); return; }
+      const n = normByAg.get(activeAg);
+      ban.classList.add("show");
+      document.getElementById("agBannerTitle").innerText = activeAg;
+      let pk = 0, pd = 0;
+      Object.values(draftsMap).forEach(d => { if (d.ag === activeAg && !["IN-Active", "Blocklist"].includes(d.reqStatus)) pk++; });
+      pendingUploadedBySku.forEach((_, sku) => { const s = skuByCode.get(sku); if (s && s.ag === activeAg) pd++; });
+      const tgt = n ? n.short : 0, rem = Math.max(0, tgt - pk - pd), pct = tgt > 0 ? Math.min(100, Math.round(((pk + pd) / tgt) * 100)) : 100;
+      document.getElementById("agBannerSub").innerText = n ? `${n.cat} • ${n.cl} • Norm: ${n.bnQty} | Active MS: ${n.actMs} | Pending Uploaded: ${pd} | Remaining: ${rem}` : `Picked: ${pk}`;
+      document.getElementById("agProgFill").style.width = `${pct}%`;
+      document.getElementById("agProgText").innerText = `Picked ${pk} / ${tgt} Shortage`;
+    }
+
+    function setPickMode(m) { pickMode = m; syncModePills(); applyPickerFilters(); }
+    function syncModePills() { ["New", "Active", "All"].forEach(k => document.getElementById(`m${k}`).classList.toggle("active", pickMode === k.toLowerCase())); }
+    function setViewMode(m) {
+      viewMode = m; if (m === "grid") cameFromGrid = false;
+      document.getElementById("vFocus").classList.toggle("active", m === "focus");
+      document.getElementById("vGrid").classList.toggle("active", m === "grid");
+      document.getElementById("focusStage").style.display = m === "focus" ? "flex" : "none";
+      document.getElementById("gridStage").classList.toggle("active", m === "grid");
+      document.getElementById("btnBackGrid").style.display = (m === "focus" && cameFromGrid) ? "inline-flex" : "none";
+      if (m === "grid") { gridPage = Math.floor(currentIdx / GRID_PAGE_SIZE); renderGridView(); } else renderFocusDesign();
+    }
+
+    let pTimer;
+    function debouncePickFilter() { clearTimeout(pTimer); pTimer = setTimeout(applyPickerFilters, 180); }
+
+    function applyPickerFilters() {
+      const q = document.getElementById("pickSearch").value.trim().toLowerCase();
+      const hideExcl = document.getElementById("hideExcl").checked, sortMode = document.getElementById("pickSort").value;
+      const dMap = new Map(); let skuCnt = 0;
+      for (let i = 0; i < allSkus.length; i++) {
+        const s = allSkus[i];
+        if (activeAg && s.ag !== activeAg) continue;
+        if (hideExcl && s.excl) continue;
+        if (pickMode === "new" && (s.msStatus || s.msCheck)) continue;
+        if (pickMode === "active" && !["MTAR", "R-NPI", "S-NPI"].includes(s.msStatus)) continue;
+        if (q && !`${s.design} ${s.sku} ${s.ag} ${s.comp} ${s.find} ${s.prol}`.toLowerCase().includes(q)) continue;
+        skuCnt++;
+        let g = dMap.get(s.design);
+        if (!g) { g = { design: s.design, rows: [], maxNat: -1, maxUni: -1, maxReg: -1, maxBtq: -1, minWt: Infinity, maxWt: -Infinity }; dMap.set(s.design, g); }
+        g.rows.push(s);
+        if ((s.nat || 0) > g.maxNat) g.maxNat = s.nat || 0;
+        if ((s.uni || 0) > g.maxUni) g.maxUni = s.uni || 0;
+        if ((s.reg || 0) > g.maxReg) g.maxReg = s.reg || 0;
+        if ((s.btq || 0) > g.maxBtq) g.maxBtq = s.btq || 0;
+        if (s.wt < g.minWt) g.minWt = s.wt;
+        if (s.wt > g.maxWt) g.maxWt = s.wt;
+      }
+      filteredDesigns = Array.from(dMap.values());
+      if (sortMode === "nat_desc") filteredDesigns.sort((a, b) => b.maxNat - a.maxNat);
+      else if (sortMode === "uni_desc") filteredDesigns.sort((a, b) => b.maxUni - a.maxUni);
+      else if (sortMode === "reg_desc") filteredDesigns.sort((a, b) => b.maxReg - a.maxReg);
+      else if (sortMode === "btq_desc") filteredDesigns.sort((a, b) => b.maxBtq - a.maxBtq);
+      else if (sortMode === "wt_asc") filteredDesigns.sort((a, b) => a.minWt - b.minWt);
+      else if (sortMode === "wt_desc") filteredDesigns.sort((a, b) => b.maxWt - a.maxWt);
+
+      document.getElementById("pickDesignsCnt").innerText = filteredDesigns.length.toLocaleString("en-IN");
+      document.getElementById("pickSkusCnt").innerText = skuCnt.toLocaleString("en-IN");
+      currentIdx = 0; currentAngle = 1; gridPage = 0;
+      viewMode === "grid" ? renderGridView() : renderFocusDesign();
+    }
+
+    function renderGridView() {
+      const stage = document.getElementById("gridStage");
+      const totalPages = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
+      if (gridPage >= totalPages) gridPage = totalPages - 1;
+      document.getElementById("navUnit").innerText = "Page";
+      document.getElementById("jumpInp").value = filteredDesigns.length ? (gridPage + 1) : 0;
+      document.getElementById("navTotal").innerText = filteredDesigns.length ? totalPages : 0;
+      document.getElementById("btnPrev").disabled = gridPage === 0;
+      document.getElementById("btnNext").disabled = gridPage >= totalPages - 1;
+      if (!filteredDesigns.length) { stage.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:36px;color:var(--muted);background:var(--surface);border-radius:10px;">No designs match.</div>`; return; }
+
+      const start = gridPage * GRID_PAGE_SIZE, slice = filteredDesigns.slice(start, start + GRID_PAGE_SIZE);
+      stage.innerHTML = slice.map((g, off) => {
+        const idx = start + off, r0 = g.rows[0], anyPk = g.rows.some(r => !!draftsMap[r.sku]), anyUp = g.rows.some(r => pendingUploadedBySku.has(r.sku));
+        const url = getDesignImgUrl(g.design, 1), cached = imgLoadedSet.has(url);
+        const wtStr = Math.abs(g.maxWt - g.minWt) < 0.01 ? `${g.minWt.toFixed(2)}g` : `${g.minWt.toFixed(2)}–${g.maxWt.toFixed(2)}g`;
+        return `<div class="grid-card ${anyPk ? "has-pick" : ""}" onclick="openGridCard(${idx})">
+          <div class="grid-img-wrap">
+            <div class="grid-tag-tl">${anyUp ? `<span class="badge b-warn">⏳ Up</span>` : ""}${r0.skuType ? `<span class="badge b-info">${esc(r0.skuType)}</span>` : ""}</div>
+            <button type="button" class="grid-pick-btn ${anyPk ? "picked" : ""}" onclick="event.stopPropagation();quickPickDesign(${idx})">${anyPk ? "✓" : "+"}</button>
+            <div class="grid-ph" style="${cached ? "display:none;" : ""}">Loading...</div>
+            <img data-gidx="${idx}" decoding="async" ${cached ? `src="${url}" class="loaded"` : ""}>
+          </div>
+          <div class="grid-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-family:monospace;font-weight:800;font-size:.84rem;">${g.design}</span><span style="font-size:.71rem;font-weight:700;color:var(--accent);">${wtStr}</span></div>
+            <div style="font-size:.69rem;color:var(--muted);">Nat: ${g.maxNat || 0} • Reg: ${g.maxReg || 0} • ${g.rows.length} var${g.rows.length > 1 ? "s" : ""}</div>
+          </div>
+        </div>`;
+      }).join("");
+
+      if (gridObserver) gridObserver.disconnect();
+      gridObserver = new IntersectionObserver(es => es.forEach(en => {
+        if (!en.isIntersecting) return;
+        const img = en.target; gridObserver.unobserve(img);
+        const g = filteredDesigns[Number(img.dataset.gidx)]; if (!g) return;
+        const ph = img.previousElementSibling, u1 = getDesignImgUrl(g.design, 1), fb = `${JEWBRIDGE_BASE}${g.design}.jpg`;
+        img.onload = () => { imgLoadedSet.add(img.src); img.classList.add("loaded"); if (ph) ph.style.display = "none"; };
+        img.onerror = () => { if (img.src !== fb) img.src = fb; else if (ph) ph.innerText = "No Img"; };
+        img.src = u1;
+      }), { rootMargin: "250px" });
+      stage.querySelectorAll("img[data-gidx]").forEach(im => { if (!im.classList.contains("loaded")) gridObserver.observe(im); });
+    }
+
+    function openGridCard(idx) { currentIdx = idx; currentAngle = 1; cameFromGrid = true; setViewMode("focus"); }
+    function quickPickDesign(idx) {
+      const g = filteredDesigns[idx]; if (!g) return;
+      const pks = g.rows.filter(r => !!draftsMap[r.sku]);
+      if (pks.length) pks.forEach(r => removeDraft(r.sku)); else togglePickSku(g.rows[0].sku);
+    }
+
+    function renderFocusDesign() {
+      document.getElementById("navUnit").innerText = "Design";
+      document.getElementById("navTotal").innerText = filteredDesigns.length.toLocaleString("en-IN");
+      document.getElementById("jumpInp").value = filteredDesigns.length ? (currentIdx + 1) : 0;
+      document.getElementById("btnPrev").disabled = currentIdx === 0;
+      document.getElementById("btnNext").disabled = currentIdx >= filteredDesigns.length - 1;
+      document.getElementById("btnBackGrid").style.display = (viewMode === "focus" && cameFromGrid) ? "inline-flex" : "none";
+      if (!filteredDesigns.length) { document.getElementById("dispDesign").innerText = "No Designs Found"; document.getElementById("dispAg").innerText = ""; document.getElementById("trayBody").innerHTML = ""; return; }
+
+      const g = filteredDesigns[currentIdx], r0 = g.rows[0];
+      document.getElementById("dispDesign").innerText = g.design;
+      document.getElementById("dispAg").innerText = r0.ag || "-";
+
+      const pkCnt = g.rows.filter(r => !!draftsMap[r.sku]).length, upCnt = g.rows.filter(r => pendingUploadedBySku.has(r.sku)).length;
+      const visSet = new Set(g.rows.map(r => r.sku));
+      const othCnt = (designAllSkus.get(g.design) || []).filter(r => !visSet.has(r.sku) && !!draftsMap[r.sku]).length;
+      const bPk = document.getElementById("badgePicked"), bUp = document.getElementById("badgeUploaded"), bOth = document.getElementById("badgeOtherAg");
+      bPk.style.display = pkCnt ? "inline-flex" : "none"; bPk.innerText = `✓ ${pkCnt}/${g.rows.length} Picked`;
+      bUp.style.display = upCnt ? "inline-flex" : "none"; bUp.innerText = `⏳ Uploaded (${upCnt})`;
+      bOth.style.display = othCnt ? "inline-flex" : "none"; bOth.innerText = `⚠ Picked in Other AG (${othCnt})`;
+
+      const mx = p => { const vs = g.rows.map(r => r[p]).filter(v => v !== null && v !== undefined); return vs.length ? Math.max(...vs).toLocaleString("en-IN") : "-"; };
+      document.getElementById("sBtq").innerText = mx("btq"); document.getElementById("sClus").innerText = mx("clus");
+      document.getElementById("sReg").innerText = mx("reg"); document.getElementById("sUni").innerText = mx("uni");
+      document.getElementById("sNat").innerText = mx("nat"); document.getElementById("sHbt").innerText = r0.hbt || "-";
+      document.getElementById("sType").innerText = r0.skuType || "-";
+
+      const sp0 = getLiveSpecAndPrice(r0);
+      document.getElementById("cKarat").innerText = sp0.karat; document.getElementById("cGwt").innerText = `${sp0.gwt.toFixed(3)}g`;
+      document.getElementById("cNwt").innerText = sp0.nwt > 0 ? `${sp0.nwt.toFixed(3)}g` : "-";
+      document.getElementById("cSwt").innerText = sp0.swt > 0 ? `${sp0.swt.toFixed(3)}g` : "-";
+      document.getElementById("cMc").innerText = sp0.mcTxt; document.getElementById("cPrice").innerText = fmtINR(sp0.total);
+
+      document.getElementById("trayCnt").innerText = g.rows.length;
+      document.getElementById("trayPickedInfo").innerText = pkCnt ? `${pkCnt} picked` : "";
+      document.getElementById("trayBody").innerHTML = g.rows.map((r, i) => {
+        const dr = draftsMap[r.sku], up = pendingUploadedBySku.get(r.sku), sp = getLiveSpecAndPrice(r);
+        const cls = dr ? "row-picked" : (up ? "row-uploaded" : "");
+        const opts = ["MTAR", "R-NPI", "S-NPI", "IN-Active", "Blocklist"].map(t => `<option value="${t}" ${dr && dr.reqStatus === t ? "selected" : ""}>${t}</option>`).join("");
+        return `<tr class="${cls}" onclick="togglePickSku('${r.sku}')">
+          <td onclick="event.stopPropagation()">${i < 9 ? `<span class="key-num">${i + 1}</span>` : ""}<input type="checkbox" style="accent-color:var(--ok);" ${dr ? "checked" : ""} onchange="togglePickSku('${r.sku}')"></td>
+          <td style="font-family:monospace;font-weight:700;color:var(--accent);">${r.sku}${up ? ` <span class="badge b-warn" style="font-size:.58rem;">⏳ ${up.reqStatus}</span>` : ""}</td>
+          <td>${r.size || "-"}</td><td>${r.find || "-"}</td><td>${r.prol || "-"}</td>
+          <td style="text-align:right;"><b>${r.wt.toFixed(3)}</b></td><td style="text-align:right;">${fmtINR(sp.total)}</td>
+          <td>${r.msStatus ? `<span class="badge b-muted">${esc(r.msStatus)}</span>` : "-"}</td>
+          <td onclick="event.stopPropagation()">${dr ? `<select class="mini-sel" onchange="updateDraftField('${r.sku}','reqStatus',this.value)">${opts}</select>` : "-"}</td>
+          <td onclick="event.stopPropagation()">${dr ? `<input type="number" min="1" max="10" class="mini-qty" value="${dr.qty || 1}" onchange="updateDraftField('${r.sku}','qty',Math.max(1,parseInt(this.value,10)||1))">` : "-"}</td>
+          <td onclick="event.stopPropagation()">${dr ? `<input type="text" class="mini-rem" placeholder="Remark..." value="${esc(dr.remark || "")}" onchange="updateDraftField('${r.sku}','remark',this.value)">` : "-"}</td>
+        </tr>`;
+      }).join("");
+
+      loadFocusImage(g.design, currentAngle);
+      renderAngleStrip(g.design);
+      const nextG = filteredDesigns[currentIdx + 1];
+      if (nextG) { const im = new Image(); im.src = getDesignImgUrl(nextG.design, 1); }
+    }
+
+    function loadFocusImage(des, angle = 1) {
+      const img = document.getElementById("mainImg"), ld = document.getElementById("imgLoader"), fb = document.getElementById("imgFb");
+      const url = getDesignImgUrl(des, angle), fbUrl = `${JEWBRIDGE_BASE}${des}.jpg`, key = `${des}_${angle}`;
+      img.dataset.key = key; fb.style.display = "none"; img.style.display = "block";
+      if (imgLoadedSet.has(url)) { img.src = url; img.style.opacity = "1"; ld.style.display = "none"; return; }
+      img.style.opacity = "0"; ld.style.display = "flex";
+      img.onload = () => { if (img.dataset.key !== key) return; imgLoadedSet.add(img.src); img.style.opacity = "1"; ld.style.display = "none"; };
+      img.onerror = () => { if (img.dataset.key !== key) return; if (img.src !== fbUrl) img.src = fbUrl; else { ld.style.display = "none"; img.style.display = "none"; fb.style.display = "flex"; } };
+      img.src = url;
+    }
+
+    function renderAngleStrip(des) {
+      const strip = document.getElementById("angleStrip"), info = masterImgMap[des];
+      if (!info || !info[0] || info[1] <= 1) { strip.className = "angle-strip"; strip.innerHTML = ""; return; }
+      strip.className = "angle-strip show";
+      let h = "";
+      for (let a = 1; a <= info[1]; a++) {
+        const u = getDesignImgUrl(des, a);
+        h += `<button type="button" class="angle-thumb ${a === currentAngle ? "active" : ""}" onclick="currentAngle=${a};loadFocusImage('${des}',${a});renderAngleStrip('${des}')"><img src="${u}" decoding="async"></button>`;
+      }
+      strip.innerHTML = h;
+    }
+
+    // ================= FIREBASE DRAFT ACTIONS =================
+    function togglePickSku(sku) {
+      if (draftsMap[sku]) { removeDraft(sku); return; }
+      const s = skuByCode.get(sku); if (!s) return;
+      let defTag = document.getElementById("defaultTagSel").value || "MTAR";
+      if (pickMode === "active" && defTag === "MTAR") defTag = "IN-Active";
+      db.ref(`ms_working/${currentStore}/drafts/${sku}`).set({
+        sku: s.sku, design: s.design, ag: s.ag, cat: s.cat || "",
+        curStatus: s.msStatus || "Not In MS", reqStatus: defTag,
+        qty: 1, remark: defTag === "IN-Active" ? "Deactivation" : (defTag === "Blocklist" ? "Non Moving" : "Addition"),
+        by: currentUser, ts: Date.now()
+      });
+    }
+
+    function updateDraftField(sku, field, val) { db.ref(`ms_working/${currentStore}/drafts/${sku}/${field}`).set(val); }
+    function removeDraft(sku) { db.ref(`ms_working/${currentStore}/drafts/${sku}`).remove(); }
+    function clearAllDrafts() {
+      if (!Object.keys(draftsMap).length || !confirm("Clear all live drafts for this store?")) return;
+      db.ref(`ms_working/${currentStore}/drafts`).remove();
+    }
+
+    // ================= DRAFTS DRAWER =================
+    function toggleDraftDrawer(open) {
+      document.getElementById("draftDrawer").classList.toggle("active", open);
+      document.getElementById("draftBackdrop").classList.toggle("active", open);
+      document.documentElement.classList.toggle("no-scroll", open);
+      document.body.classList.toggle("no-scroll", open);
+      if (open) renderDraftDrawer();
+    }
+
+    function renderDraftDrawer() {
+      const items = Object.values(draftsMap).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      const uSel = document.getElementById("draftFilterUser"), curU = uSel.value;
+      const users = Array.from(new Set(items.map(x => x.by).filter(Boolean))).sort();
+      uSel.innerHTML = `<option value="">All Users</option>` + users.map(u => `<option value="${esc(u)}" ${u === curU ? "selected" : ""}>${esc(u)}</option>`).join("");
+      const fU = uSel.value, fT = document.getElementById("draftFilterTag").value;
+      const shown = items.filter(x => (!fU || x.by === fU) && (!fT || x.reqStatus === fT));
+      const body = document.getElementById("draftBody");
+      if (!shown.length) { body.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted);font-size:.82rem;">No drafts yet. Pick variants in Visual Picker.</div>`; return; }
+
+      body.innerHTML = shown.map(d => {
+        const opts = ["MTAR", "R-NPI", "S-NPI", "IN-Active", "Blocklist"].map(t => `<option value="${t}" ${d.reqStatus === t ? "selected" : ""}>${t}</option>`).join("");
+        return `<div class="draft-item">
+          <img class="draft-thumb" src="${getDesignImgUrl(d.design, 1)}" onerror="this.src='${JEWBRIDGE_BASE}${d.design}.jpg'">
+          <div class="draft-info">
+            <div class="draft-top"><span style="font-family:monospace;color:var(--accent);">${d.sku}</span><button style="background:none;border:none;color:var(--err);cursor:pointer;font-weight:800;" onclick="removeDraft('${d.sku}')">✕</button></div>
+            <div class="draft-sub">${esc(d.ag)}</div>
+            <div class="draft-sub">By <b>${esc(d.by || "-")}</b> • Cur: ${esc(d.curStatus || "Not In MS")}</div>
+            <div class="draft-ctrls">
+              <select class="mini-sel" onchange="updateDraftField('${d.sku}','reqStatus',this.value)">${opts}</select>
+              <input type="number" min="1" max="10" class="mini-qty" value="${d.qty || 1}" onchange="updateDraftField('${d.sku}','qty',Math.max(1,parseInt(this.value,10)||1))">
+              <input type="text" class="mini-rem" style="flex:1;" value="${esc(d.remark || "")}" placeholder="Remark..." onchange="updateDraftField('${d.sku}','remark',this.value)">
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    // ================= COPY-PASTE EXCEL EXPORT & MARK UPLOADED =================
+    function buildExcelWorkbook(itemList, fileName) {
+      const today = new Date().toISOString().slice(0, 10);
+      const msRows = [], blkRows = [];
+      itemList.forEach(d => {
+        if (d.reqStatus === "Blocklist") {
+          blkRows.push({
+            "Store Code": currentStore, "Updated By": d.by || currentUser, "Updated Date": today,
+            "VARIANT": d.sku, "Lot": "", "Qty": d.qty || 1, "CATPB": d.ag,
+            "Current Model Stock Status": d.curStatus || "Not In MS",
+            "Updated for Block List?": "Yes", "Reason": d.remark || "Non Moving",
+            "Category": d.cat || "", "Current Age": "", "Remarks": d.remark || ""
+          });
+        } else {
+          msRows.push({
+            "Date": today, "BTQ": currentStore, "Updated By": d.by || currentUser,
+            "Item Code": d.sku, "CATPB": d.ag,
+            "Current Moodel Stock Status": d.curStatus || "Not In MS",
+            "Required  Status": d.reqStatus || "MTAR",
+            "Btq CodeCATPB": `${currentStore}${d.ag}`,
+            "Length": d.sku.length >= 10 ? d.sku[9] : "",
+            "Category": d.sku.length >= 7 ? d.sku[6] : "",
+            "Btq - Remarks": d.remark || (d.reqStatus === "IN-Active" ? "Deactivation" : "Addition"),
+            "Buffer Qty": d.qty || 1
+          });
+        }
+      });
+
+      const wb = XLSX.utils.book_new();
+      if (msRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(msRows), "MS Input");
+      if (blkRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(blkRows), "Blocklist");
+      XLSX.writeFile(wb, fileName);
+    }
+
+    function exportWorkingExcel() {
+      const items = Object.values(draftsMap);
+      if (!items.length) return alert("No drafts to export.");
+      buildExcelWorkbook(items, `MS_Working_${currentStore}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    async function markDraftsUploaded() {
+      const items = Object.values(draftsMap);
+      if (!items.length) return alert("No drafts to mark as uploaded.");
+      if (!confirm(`Mark ${items.length} variants as Uploaded? They will move to Upload History and clear from Live Drafts.`)) return;
+
+      const batchId = `B_${Date.now()}`;
+      const batchItems = {};
+      items.forEach(d => { batchItems[d.sku] = { ...d, closed: false }; });
+
+      await db.ref(`ms_working/${currentStore}/uploads/${batchId}`).set({
+        id: batchId, date: new Date().toISOString().slice(0, 10),
+        by: currentUser, count: items.length, items: batchItems
+      });
+      await db.ref(`ms_working/${currentStore}/drafts`).remove();
+      toggleDraftDrawer(false);
+      switchTab("history");
+    }
+
+    // ================= TAB 3: UPLOAD HISTORY & AUTO-RECONCILIATION =================
+    function renderHistoryTab() {
+      const wrap = document.getElementById("historyContainer");
+      const batches = Object.values(uploadsMap).sort((a, b) => (b.id || "").localeCompare(a.id || ""));
+      if (!batches.length) { wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);background:var(--surface);border-radius:10px;">No upload batches yet. Download Excel and click "✔ Mark as Uploaded" to track them here.</div>`; return; }
+
+      wrap.innerHTML = batches.map(b => {
+        const items = Object.values(b.items || {});
+        let doneCnt = 0, pendCnt = 0;
+        const rowsHtml = items.map(it => {
+          const live = skuByCode.get(it.sku), cur = live ? (live.msStatus || "Not In MS") : "Not In Report";
+          const matched = cur.toUpperCase() === (it.reqStatus || "").toUpperCase();
+          if (it.closed || matched) doneCnt++; else pendCnt++;
+          const stBadge = it.closed ? `<span class="badge b-muted">Closed</span>` : (matched ? `<span class="badge b-ok">✓ Updated</span>` : `<span class="badge b-warn">⏳ Pending</span>`);
+          return `<tr>
+            <td style="font-family:monospace;font-weight:700;color:var(--accent);">${it.sku}</td>
+            <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;">${esc(it.ag)}</td>
+            <td><b>${esc(it.reqStatus)}</b></td>
+            <td>${esc(cur)}</td>
+            <td>${stBadge}</td>
+            <td>${!it.closed ? `<button class="btn btn-xs" onclick="closeHistoryItem('${b.id}','${it.sku}')">Close</button>` : ""}</td>
+          </tr>`;
+        }).join("");
+
+        return `<div class="hist-card">
+          <div class="hist-head">
+            <div><b>Batch ${esc(b.date)}</b> • By ${esc(b.by || "-")} • ${items.length} variants</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span class="badge b-ok">Updated/Closed: ${doneCnt}</span>
+              <span class="badge b-warn">Pending: ${pendCnt}</span>
+              <button class="btn btn-xs btn-err" onclick="deleteHistoryBatch('${b.id}')">Delete</button>
+            </div>
+          </div>
+          <div style="max-height:260px;overflow:auto;">
+            <table class="ag-table"><thead><tr><th>SKU</th><th>AG</th><th>Requested</th><th>Current (Latest Report)</th><th>Status</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function closeHistoryItem(batchId, sku) { db.ref(`ms_working/${currentStore}/uploads/${batchId}/items/${sku}/closed`).set(true); }
+    function deleteHistoryBatch(batchId) { if (confirm("Delete this upload batch from history?")) db.ref(`ms_working/${currentStore}/uploads/${batchId}`).remove(); }
+
+    function closeAllCompletedHistory() {
+      const updates = {};
+      Object.values(uploadsMap).forEach(b => {
+        Object.values(b.items || {}).forEach(it => {
+          if (it.closed) return;
+          const live = skuByCode.get(it.sku), cur = live ? live.msStatus : "";
+          if (cur && cur.toUpperCase() === (it.reqStatus || "").toUpperCase()) {
+            updates[`ms_working/${currentStore}/uploads/${b.id}/items/${it.sku}/closed`] = true;
+          }
+        });
+      });
+      if (!Object.keys(updates).length) return alert("No newly completed items to close.");
+      db.ref().update(updates);
+    }
+
+    function exportPendingHistoryExcel() {
+      const pend = [];
+      Object.values(uploadsMap).forEach(b => {
+        Object.values(b.items || {}).forEach(it => {
+          if (it.closed) return;
+          const live = skuByCode.get(it.sku), cur = live ? live.msStatus : "";
+          if (!cur || cur.toUpperCase() !== (it.reqStatus || "").toUpperCase()) pend.push(it);
+        });
+      });
+      if (!pend.length) return alert("No pending uploaded items!");
+      buildExcelWorkbook(pend, `MS_Pending_Followup_${currentStore}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    // ================= NAV, LIGHTBOX & KEYBOARD =================
+    function navStep(dir) {
+      if (viewMode === "grid") {
+        const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
+        if (gridPage + dir >= 0 && gridPage + dir < tp) { gridPage += dir; renderGridView(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      } else {
+        if (currentIdx + dir >= 0 && currentIdx + dir < filteredDesigns.length) { currentIdx += dir; currentAngle = 1; renderFocusDesign(); }
+      }
+    }
+
+    function navJump(val) {
+      const n = parseInt(val, 10) - 1;
+      if (viewMode === "grid") {
+        const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
+        if (!isNaN(n) && n >= 0 && n < tp) { gridPage = n; renderGridView(); }
+      } else if (!isNaN(n) && n >= 0 && n < filteredDesigns.length) {
+        currentIdx = n; currentAngle = 1; renderFocusDesign();
+      }
+    }
+
+    function openLightbox() {
+      if (!filteredDesigns.length) return;
+      const g = filteredDesigns[currentIdx];
+      document.getElementById("lbTitle").innerText = `${g.design} • ${g.rows[0].ag}`;
+      document.getElementById("lbImg").src = getDesignImgUrl(g.design, currentAngle);
+      document.getElementById("lbModal").classList.add("active");
+    }
+    function closeLightbox() { document.getElementById("lbModal").classList.remove("active"); }
+
+    window.addEventListener("keydown", e => {
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+      if (activeTab !== "picker") return;
+      if (e.key === "ArrowRight") { e.preventDefault(); navStep(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); navStep(-1); }
+      else if (e.key === "z" || e.key === "Z") { e.preventDefault(); document.getElementById("lbModal").classList.contains("active") ? closeLightbox() : openLightbox(); }
+      else if (e.key === "Escape") { closeLightbox(); toggleDraftDrawer(false); }
+      else if (viewMode === "focus" && e.key >= "1" && e.key <= "9") {
+        const idx = parseInt(e.key, 10) - 1;
+        if (filteredDesigns.length && filteredDesigns[currentIdx].rows[idx]) {
+          e.preventDefault(); togglePickSku(filteredDesigns[currentIdx].rows[idx].sku);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
