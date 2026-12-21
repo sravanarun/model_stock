@@ -645,10 +645,10 @@
       <!-- ==================== SCREEN 1: HOME (AG NORMS) ==================== -->
       <main class="view-screen active" id="screen-home">
         <div class="hero-stats">
-          <div class="stat-tile"><span class="stat-lbl">Norm AGs</span><span class="stat-num" id="kpiNormAgs">0</span><span class="stat-sub">Base Norm Qty &gt; 0</span></div>
-          <div class="stat-tile"><span class="stat-lbl">Shortage AGs</span><span class="stat-num" id="kpiShortAgs" style="color:var(--err);">0</span><span class="stat-sub"><span id="kpiShortQty">0</span> designs needed</span></div>
-          <div class="stat-tile"><span class="stat-lbl">Drafts Picked</span><span class="stat-num" id="kpiDrafts" style="color:var(--ok);">0</span><span class="stat-sub">Synced live via Firebase</span></div>
-          <div class="stat-tile"><span class="stat-lbl">Pending Uploaded</span><span class="stat-num" id="kpiPendingUp" style="color:var(--warn);">0</span><span class="stat-sub">Awaiting system update</span></div>
+          <div class="stat-tile"><span class="stat-lbl">Filtered AGs</span><span class="stat-num" id="kpiAgCnt">0</span><span class="stat-sub">Norm Qty: <b id="kpiNormQty" style="color:var(--text);">0</b></span></div>
+          <div class="stat-tile"><span class="stat-lbl">Active MS &amp; Shortfall</span><span class="stat-num" id="kpiShortQty" style="color:var(--err);">0</span><span class="stat-sub">Active: <b id="kpiActMs" style="color:var(--text);">0</b> • <span id="kpiShortAgs">0</span> AGs short</span></div>
+          <div class="stat-tile"><span class="stat-lbl">Drafts Picked</span><span class="stat-num" id="kpiDrafts" style="color:var(--ok);">0</span><span class="stat-sub" id="kpiDraftsSub">In current filter</span></div>
+          <div class="stat-tile"><span class="stat-lbl">Pending Uploaded</span><span class="stat-num" id="kpiPendingUp" style="color:var(--warn);">0</span><span class="stat-sub" id="kpiPendingSub">In current filter</span></div>
         </div>
 
         <div class="search-row">
@@ -667,6 +667,7 @@
           <button class="chip" id="chScopeNoNorm" onclick="setNormScope('nonorm')">No Norm</button>
           <button class="chip" id="chScopeAll" onclick="setNormScope('all')">All AGs</button>
           <button class="chip active" id="chShortOnly" onclick="toggleShortageOnly()">Shortage Only</button>
+          <span id="activeNormFilterPills" style="display:inline-flex; gap:8px; align-items:center;"></span>
         </div>
 
         <div class="ag-list" id="agList"></div>
@@ -1395,13 +1396,12 @@
       Object.values(draftsMap).forEach(d => { draftByAg[d.ag] = (draftByAg[d.ag] || 0) + 1; });
       pendingUploadedBySku.forEach((_, sku) => { const s = skuByCode.get(sku); if (s) pendByAg[s.ag] = (pendByAg[s.ag] || 0) + 1; });
 
-      let aAgs = 0, sAgs = 0, tShort = 0;
-      storeNorms.forEach(n => { if (n.bnQty > 0) aAgs++; if (n.short > 0) { sAgs++; tShort += n.short; } });
-      document.getElementById("kpiNormAgs").innerText = aAgs.toLocaleString("en-IN");
-      document.getElementById("kpiShortAgs").innerText = sAgs.toLocaleString("en-IN");
-      document.getElementById("kpiShortQty").innerText = tShort.toLocaleString("en-IN");
-      document.getElementById("kpiDrafts").innerText = Object.keys(draftsMap).length.toLocaleString("en-IN");
-      document.getElementById("kpiPendingUp").innerText = pendingUploadedBySku.size.toLocaleString("en-IN");
+      // Show removable pills for any active drawer filters so nothing is hidden silently
+      const pillParts = [];
+      if (cat) pillParts.push(`<button class="chip star-active" onclick="document.getElementById('normCat').value='';renderNormsList();">Cat: ${esc(cat)} ✕</button>`);
+      if (cl) pillParts.push(`<button class="chip star-active" onclick="document.getElementById('normCluster').value='';renderNormsList();">Cluster: ${esc(cl)} ✕</button>`);
+      if (cls) pillParts.push(`<button class="chip star-active" onclick="document.getElementById('normClass').value='';renderNormsList();">Class: ${esc(cls)} ✕</button>`);
+      document.getElementById("activeNormFilterPills").innerHTML = pillParts.join("");
 
       const list = storeNorms.filter(n => {
         if (normScope === "norm" && n.bnQty <= 0) return false;
@@ -1413,6 +1413,28 @@
         if (q && !`${n.ag} ${n.cat} ${n.ns} ${n.band}`.toLowerCase().includes(q)) return false;
         return true;
       }).sort((a, b) => (b.short - a.short) || (b.bnQty - a.bnQty) || a.ag.localeCompare(b.ag));
+
+      // Dynamic Dashboard KPIs calculated from the filtered AG list
+      let tNormQty = 0, tActMs = 0, tShort = 0, sAgs = 0, fDrafts = 0, fPend = 0;
+      list.forEach(n => {
+        tNormQty += (n.bnQty || 0);
+        tActMs += (n.actMs || 0);
+        tShort += (n.short || 0);
+        if (n.short > 0) sAgs++;
+        fDrafts += (draftByAg[n.ag] || 0);
+        fPend += (pendByAg[n.ag] || 0);
+      });
+      const totDrafts = Object.keys(draftsMap).length;
+      const totPend = pendingUploadedBySku.size;
+      document.getElementById("kpiAgCnt").innerText = `${list.length.toLocaleString("en-IN")} AGs`;
+      document.getElementById("kpiNormQty").innerText = tNormQty.toLocaleString("en-IN");
+      document.getElementById("kpiShortQty").innerText = tShort.toLocaleString("en-IN");
+      document.getElementById("kpiActMs").innerText = tActMs.toLocaleString("en-IN");
+      document.getElementById("kpiShortAgs").innerText = sAgs.toLocaleString("en-IN");
+      document.getElementById("kpiDrafts").innerText = fDrafts.toLocaleString("en-IN");
+      document.getElementById("kpiDraftsSub").innerText = `of ${totDrafts.toLocaleString("en-IN")} total store drafts`;
+      document.getElementById("kpiPendingUp").innerText = fPend.toLocaleString("en-IN");
+      document.getElementById("kpiPendingSub").innerText = `of ${totPend.toLocaleString("en-IN")} total pending`;
 
       const wrap = document.getElementById("agList");
       if (!list.length) {
