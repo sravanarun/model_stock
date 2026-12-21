@@ -1267,7 +1267,7 @@
       document.getElementById("hdrBagCnt").style.display = dCnt > 0 ? "flex" : "none";
 
       if (currentScreen === "home") renderNormsList();
-      else if (currentScreen === "collection") { if (starFilterOn || hideOtherAgPicked) applyCollectionFilters(); else { updateColAgProgress(); renderCollectionGrid(); } }
+      else if (currentScreen === "collection") { if (starFilterOn || hideOtherAgPicked) applyCollectionFilters(true); else { updateColAgProgress(); renderCollectionGrid(); } }
       else if (currentScreen === "product") renderProductDetail();
       else if (currentScreen === "drafts") renderDraftsScreen();
       else if (currentScreen === "history") renderHistoryScreen();
@@ -1467,7 +1467,7 @@
     let cTimer;
     function debounceColFilter() { clearTimeout(cTimer); cTimer = setTimeout(applyCollectionFilters, 180); }
 
-    function applyCollectionFilters() {
+    function applyCollectionFilters(preservePage = false) {
       const q = document.getElementById("colSearch").value.trim().toLowerCase();
       const hideExcl = document.getElementById("colHideExcl").checked;
       const sortMode = document.getElementById("colSort").value;
@@ -1512,7 +1512,13 @@
 
       document.getElementById("colDesignCnt").innerText = filteredDesigns.length.toLocaleString("en-IN");
       document.getElementById("colSkuCnt").innerText = skuCnt.toLocaleString("en-IN");
-      gridPage = 0; currentDesignIdx = 0;
+      if (!preservePage) {
+        gridPage = 0; currentDesignIdx = 0;
+      } else {
+        const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
+        if (gridPage >= tp) gridPage = tp - 1;
+        if (currentDesignIdx >= filteredDesigns.length) currentDesignIdx = Math.max(0, filteredDesigns.length - 1);
+      }
       updateColAgProgress();
       if (currentScreen === "collection") renderCollectionGrid();
     }
@@ -1620,6 +1626,7 @@
       const next = currentDesignIdx + dir;
       if (next >= 0 && next < filteredDesigns.length) {
         currentDesignIdx = next;
+        gridPage = Math.floor(currentDesignIdx / GRID_PAGE_SIZE);
         currentAngle = 1;
         const g = filteredDesigns[currentDesignIdx];
         document.getElementById("hdrTitle").innerText = g.design;
@@ -1790,7 +1797,7 @@
         const opts = ["MTAR", "R-NPI", "S-NPI", "IN-Active", "Blocklist"].map(t => `<option value="${t}" ${d.reqStatus === t ? "selected" : ""}>${t}</option>`).join("");
         return `
           <div class="draft-card">
-            <img class="draft-img" src="${getImgUrl(d.design, 1)}" onerror="this.src='${JEWBRIDGE_BASE}${d.design}.jpg'">
+            <img class="draft-img" src="${getImgUrl(d.design, 1)}" onerror="this.src='${JEWBRIDGE_BASE}${d.design}.jpg'" onclick="openLightboxFor('${d.design}', '${esc(d.ag).replace(/'/g, "\\'")}')">
             <div class="draft-body">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                 <div>
@@ -1954,6 +1961,11 @@
     }
 
     // ================= LIGHTBOX, TOUCH SWIPE & KEYBOARD =================
+    function openLightboxFor(des, ag) {
+      document.getElementById("lbTitle").innerText = `${des}${ag ? " • " + ag : ""}`;
+      document.getElementById("lbImg").src = getImgUrl(des, 1);
+      document.getElementById("lbOverlay").classList.add("active");
+    }
     function openLightbox() {
       const g = filteredDesigns[currentDesignIdx]; if (!g) return;
       document.getElementById("lbTitle").innerText = `${g.design} • ${g.rows[0].ag}`;
