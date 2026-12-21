@@ -272,6 +272,8 @@
     .p-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow); }
     .p-card.is-picked { border-color: var(--ok); }
     .p-card.is-star { border-color: var(--star); }
+    .p-card.in-other-ag { opacity: 0.58; border-style: dashed; border-color: var(--warn); }
+    .p-card.in-other-ag:hover { opacity: 0.95; }
     .p-img-box {
       width: 100%; aspect-ratio: 1 / 1; background: var(--canvas);
       position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
@@ -698,6 +700,7 @@
           <button class="chip active" id="chModeNew" onclick="setPickMode('new')">New / Blank</button>
           <button class="chip" id="chModeActive" onclick="setPickMode('active')">Active MS</button>
           <button class="chip" id="chModeAll" onclick="setPickMode('all')">All Statuses</button>
+          <button class="chip" id="chHideOtherAg" onclick="toggleHideOtherAg()">Hide Other AG Picked</button>
           <button class="chip" id="chStarFilter" onclick="toggleStarFilter()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             Shortlisted (<span id="starCount">0</span>)
@@ -1000,7 +1003,9 @@
     let normShortOnly = true;
     let activeAg = "";
     let pickMode = "new";       // "new" | "active" | "all"
-    let starSet = new Set(), starFilterOn = false;
+    let shortlistByAg = {};     // Firebase: { agKey: { design: true } }
+    let starFilterOn = false;
+    let hideOtherAgPicked = false;
 
     let filteredDesigns = [];
     let currentDesignIdx = 0, currentAngle = 1, gridPage = 0;
@@ -1110,6 +1115,8 @@
 
     function openAllBrowse() {
       activeAg = "";
+      starFilterOn = false;
+      syncStarChips();
       applyCollectionFilters();
       navigate("collection");
     }
@@ -1178,7 +1185,6 @@
 
         currentStore = btq; currentUser = user;
         localStorage.setItem("ms_store", btq); localStorage.setItem("ms_user", user);
-        loadStars();
         hydrateStoreData(storePayload);
         connectFirebase(btq);
 
@@ -1235,6 +1241,7 @@
     function connectFirebase(btq) {
       db.ref(`ms_working/${btq}/drafts`).on("value", s => { draftsMap = s.val() || {}; onLiveUpdate(); });
       db.ref(`ms_working/${btq}/uploads`).on("value", s => { uploadsMap = s.val() || {}; rebuildPendingIndex(); onLiveUpdate(); });
+      db.ref(`ms_working/${btq}/shortlist`).on("value", s => { shortlistByAg = s.val() || {}; syncStarChips(); onLiveUpdate(); });
     }
 
     function rebuildPendingIndex() {
@@ -1260,7 +1267,7 @@
       document.getElementById("hdrBagCnt").style.display = dCnt > 0 ? "flex" : "none";
 
       if (currentScreen === "home") renderNormsList();
-      else if (currentScreen === "collection") { updateColAgProgress(); renderCollectionGrid(); }
+      else if (currentScreen === "collection") { if (starFilterOn || hideOtherAgPicked) applyCollectionFilters(); else { updateColAgProgress(); renderCollectionGrid(); } }
       else if (currentScreen === "product") renderProductDetail();
       else if (currentScreen === "drafts") renderDraftsScreen();
       else if (currentScreen === "history") renderHistoryScreen();
@@ -1294,29 +1301,59 @@
     function fmtINR(n) { return "₹" + Math.round(n || 0).toLocaleString("en-IN"); }
     function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-    // ================= SHORTLIST (★) =================
-    function loadStars() {
-      try { starSet = new Set(JSON.parse(localStorage.getItem(`ms_stars_${currentStore}`) || "[]")); }
-      catch (_) { starSet = new Set(); }
-      syncStarChips();
+    // ================= PER-AG FIREBASE SHORTLIST (★) & OTHER-AG CHECK =================
+    function getAgKey(ag) {
+      if (!ag) return "_ALL_";
+      return ag.replace(/[.#$\/[\]]/g, "_");
     }
-    function saveStars() { localStorage.setItem(`ms_stars_${currentStore}`, JSON.stringify(Array.from(starSet))); syncStarChips(); }
+    function getCurrentAgStars() {
+      return shortlistByAg[getAgKey(activeAg)] || {};
+    }
+    function isDesignStarred(des) {
+      return !!getCurrentAgStars()[des];
+    }
     function syncStarChips() {
-      document.getElementById("starCount").innerText = starSet.size;
+      const cnt = Object.keys(getCurrentAgStars()).length;
+      document.getElementById("starCount").innerText = cnt;
       document.getElementById("chStarFilter").classList.toggle("star-active", starFilterOn);
-      document.getElementById("chClearStars").style.display = starSet.size > 0 ? "inline-flex" : "none";
+      document.getElementById("chClearStars").style.display = cnt > 0 ? "inline-flex" : "none";
+      const hideBtn = document.getElementById("chHideOtherAg");
+      if (hideBtn) hideBtn.classList.toggle("active", hideOtherAgPicked);
     }
     function toggleStar(des) {
-      if (starSet.has(des)) { starSet.delete(des); showToast(`Removed ${des} from shortlist`); }
-      else { starSet.add(des); showToast(`Shortlisted ${des}`); }
-      saveStars();
-      if (starFilterOn) applyCollectionFilters();
-      else if (currentScreen === "collection") renderCollectionGrid();
-      else if (currentScreen === "product") renderProductDetail();
+      if (!currentStore) return;
+      const agKey = getAgKey(activeAg);
+      const ref = db.ref(`ms_working/${currentStore}/shortlist/${agKey}/${des}`);
+      if (isDesignStarred(des)) {
+        ref.remove();
+        showToast(`Removed ${des} from shortlist`);
+      } else {
+        ref.set(true);
+        showToast(`Shortlisted ${des}`);
+      }
     }
     function toggleStarCurrent() { if (filteredDesigns[currentDesignIdx]) toggleStar(filteredDesigns[currentDesignIdx].design); }
     function toggleStarFilter() { starFilterOn = !starFilterOn; syncStarChips(); applyCollectionFilters(); }
-    function clearStars() { starSet.clear(); starFilterOn = false; saveStars(); applyCollectionFilters(); showToast("Shortlist cleared"); }
+    function toggleHideOtherAg() { hideOtherAgPicked = !hideOtherAgPicked; syncStarChips(); applyCollectionFilters(); }
+    function clearStars() {
+      if (!currentStore) return;
+      const agKey = getAgKey(activeAg);
+      db.ref(`ms_working/${currentStore}/shortlist/${agKey}`).remove();
+      starFilterOn = false;
+      syncStarChips();
+      applyCollectionFilters();
+      showToast("Shortlist cleared for this AG");
+    }
+    function getOtherAgPickedCount(g) {
+      const visSet = new Set(g.rows.map(r => r.sku));
+      const allDes = designAllSkus.get(g.design) || [];
+      let cnt = 0;
+      for (let i = 0; i < allDes.length; i++) {
+        const r = allDes[i];
+        if (!visSet.has(r.sku) && (draftsMap[r.sku] || pendingUploadedBySku.has(r.sku))) cnt++;
+      }
+      return cnt;
+    }
 
     // ================= SCREEN 1: HOME (AG NORMS) =================
     function setNormScope(sc) {
@@ -1403,7 +1440,9 @@
     function openAgCollection(ag) {
       activeAg = ag;
       pickMode = "new";
+      starFilterOn = false;
       syncPickModeChips();
+      syncStarChips();
       applyCollectionFilters();
       navigate("collection");
     }
@@ -1429,7 +1468,7 @@
       for (let i = 0; i < allSkus.length; i++) {
         const s = allSkus[i];
         if (activeAg && s.ag !== activeAg) continue;
-        if (starFilterOn && !starSet.has(s.design)) continue;
+        if (starFilterOn && !isDesignStarred(s.design)) continue;
         if (hideExcl && s.excl) continue;
         if (pickMode === "new" && (s.msStatus || s.msCheck)) continue;
         if (pickMode === "active" && !["MTAR", "R-NPI", "S-NPI"].includes(s.msStatus)) continue;
@@ -1451,6 +1490,10 @@
       }
 
       filteredDesigns = Array.from(dMap.values());
+      if (hideOtherAgPicked) {
+        filteredDesigns = filteredDesigns.filter(g => getOtherAgPickedCount(g) === 0);
+        skuCnt = filteredDesigns.reduce((acc, g) => acc + g.rows.length, 0);
+      }
       if (sortMode === "nat_desc") filteredDesigns.sort((a, b) => b.maxNat - a.maxNat);
       else if (sortMode === "uni_desc") filteredDesigns.sort((a, b) => b.maxUni - a.maxUni);
       else if (sortMode === "reg_desc") filteredDesigns.sort((a, b) => b.maxReg - a.maxReg);
@@ -1501,18 +1544,21 @@
       const start = gridPage * GRID_PAGE_SIZE, slice = filteredDesigns.slice(start, start + GRID_PAGE_SIZE);
       grid.innerHTML = slice.map((g, off) => {
         const idx = start + off, r0 = g.rows[0];
-        const isStar = starSet.has(g.design);
+        const isStar = isDesignStarred(g.design);
         const anyPk = g.rows.some(r => !!draftsMap[r.sku]);
         const anyUp = g.rows.some(r => pendingUploadedBySku.has(r.sku));
+        const otherAgCnt = getOtherAgPickedCount(g);
         const sp = getLiveSpec(r0);
         const url = getImgUrl(g.design, 1), cached = imgLoadedSet.has(url);
         const wtStr = Math.abs(g.maxWt - g.minWt) < 0.01 ? `${g.minWt.toFixed(2)}g` : `${g.minWt.toFixed(2)}–${g.maxWt.toFixed(2)}g`;
+        const cardCls = [anyPk ? "is-picked" : (isStar ? "is-star" : ""), (!anyPk && otherAgCnt > 0) ? "in-other-ag" : ""].filter(Boolean).join(" ");
 
         return `
-          <article class="p-card ${anyPk ? "is-picked" : (isStar ? "is-star" : "")}" onclick="openProductDetail(${idx})">
+          <article class="p-card ${cardCls}" onclick="openProductDetail(${idx})">
             <div class="p-img-box">
               <div class="p-badges-tl">
                 ${anyPk ? `<span class="pill-tag t-ok">Picked</span>` : ""}
+                ${otherAgCnt > 0 ? `<span class="pill-tag t-warn">In Other AG</span>` : ""}
                 ${anyUp ? `<span class="pill-tag t-warn">Uploaded</span>` : ""}
                 ${r0.skuType ? `<span class="pill-tag t-info">${esc(r0.skuType)}</span>` : ""}
               </div>
@@ -1590,15 +1636,14 @@
       document.getElementById("pdpPrevBtn").disabled = currentDesignIdx === 0;
       document.getElementById("pdpNextBtn").disabled = currentDesignIdx >= filteredDesigns.length - 1;
 
-      const isStar = starSet.has(g.design);
+      const isStar = isDesignStarred(g.design);
       const stBtn = document.getElementById("pdpStarBtn");
       stBtn.classList.toggle("btn-star-on", isStar);
       document.getElementById("pdpStarLbl").innerText = isStar ? "Shortlisted" : "Shortlist";
 
       const pkCnt = g.rows.filter(r => !!draftsMap[r.sku]).length;
       const upCnt = g.rows.filter(r => pendingUploadedBySku.has(r.sku)).length;
-      const visSet = new Set(g.rows.map(r => r.sku));
-      const othCnt = (designAllSkus.get(g.design) || []).filter(r => !visSet.has(r.sku) && !!draftsMap[r.sku]).length;
+      const othCnt = getOtherAgPickedCount(g);
 
       const pTag = document.getElementById("pdpPickedTag");
       pTag.style.display = pkCnt ? "inline-flex" : "none"; pTag.innerText = `${pkCnt} Picked`;
@@ -1894,7 +1939,7 @@
       if (!currentStore) return;
       if (!confirm(`RESET ALL TEST DATA for ${currentStore}?\n\nDeletes all Firebase Drafts, Upload History, and Shortlist for ${currentStore}.`)) return;
       await db.ref(`ms_working/${currentStore}`).remove();
-      starSet.clear(); starFilterOn = false; saveStars();
+      shortlistByAg = {}; starFilterOn = false; syncStarChips();
       closeAllSheets();
       showToast(`All test data for ${currentStore} cleared`);
     }
