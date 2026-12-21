@@ -3,783 +3,972 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Model Stock Command Center</title>
+  <title>Tanishq Model Stock — App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://www.tanishq.co.in" crossorigin>
   <link rel="preconnect" href="https://jewbridge.titanjew.in" crossorigin>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
-    /* ============== MIDNIGHT SLATE (DARK) & WARM STONE (LIGHT) ============== */
+    /* ============== DESIGN TOKENS: MIDNIGHT SLATE & WARM STONE ============== */
     :root, [data-theme="dark"] {
-      --bg: #0D1218;
-      --surface: #141B24;
-      --surface-alt: #10161E;
-      --surface-el: #1B2430;
-      --img-canvas: #EBE8E2;
-      --border: #222D3C;
-      --border-s: #314054;
-      --text: #E6EDF5;
-      --muted: #8696AA;
-      --accent: #5CA4BA;
-      --accent-h: #73B9CE;
-      --accent-soft: rgba(92, 164, 186, 0.14);
-      --ok: #46B07A;
-      --ok-bg: rgba(70, 176, 122, 0.14);
-      --warn: #DDA046;
-      --warn-bg: rgba(221, 160, 70, 0.14);
-      --err: #DC6B6B;
-      --err-bg: rgba(220, 107, 107, 0.14);
-      --star: #E3B341;
-      --star-bg: rgba(227, 179, 65, 0.14);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      --bg: #0B0F14;
+      --surface: #121821;
+      --surface-2: #18202C;
+      --surface-3: #1F2A3A;
+      --canvas: #EDEAE4;
+      --line: rgba(255, 255, 255, 0.07);
+      --line-strong: rgba(255, 255, 255, 0.14);
+      --text: #EEF2F7;
+      --text-2: #A6B4C6;
+      --muted: #6E7F94;
+      --accent: #5FA7BD;
+      --accent-h: #78BDD2;
+      --accent-soft: rgba(95, 167, 189, 0.14);
+      --ok: #3FB97C;
+      --ok-soft: rgba(63, 185, 124, 0.14);
+      --warn: #E2A347;
+      --warn-soft: rgba(226, 163, 71, 0.14);
+      --err: #E06C6C;
+      --err-soft: rgba(224, 108, 108, 0.14);
+      --star: #E6B442;
+      --star-soft: rgba(230, 180, 66, 0.15);
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      --nav-bg: rgba(18, 24, 33, 0.9);
     }
 
     [data-theme="light"] {
-      --bg: #E2E6EB;
-      --surface: #F4F6F9;
-      --surface-alt: #E9EDF2;
-      --surface-el: #FFFFFF;
-      --img-canvas: #F3F0EB;
-      --border: #CED6E0;
-      --border-s: #B6C2CF;
-      --text: #16202A;
-      --muted: #586676;
-      --accent: #235366;
-      --accent-h: #1B4150;
-      --accent-soft: #D7E5EB;
-      --ok: #216843;
-      --ok-bg: #DCF0E4;
-      --warn: #9B6010;
-      --warn-bg: #F6EBD5;
-      --err: #9A3434;
-      --err-bg: #F5DFDF;
-      --star: #C48A10;
-      --star-bg: #F8EED3;
-      --shadow: 0 8px 24px rgba(22, 32, 42, 0.08);
+      --bg: #E7EBF0;
+      --surface: #F6F8FA;
+      --surface-2: #FFFFFF;
+      --surface-3: #EDF1F5;
+      --canvas: #F4F1EC;
+      --line: rgba(15, 23, 42, 0.08);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --text: #131C26;
+      --text-2: #475569;
+      --muted: #64748B;
+      --accent: #1F5366;
+      --accent-h: #17404F;
+      --accent-soft: rgba(31, 83, 102, 0.1);
+      --ok: #1E7A4B;
+      --ok-soft: rgba(30, 122, 75, 0.11);
+      --warn: #A86411;
+      --warn-soft: rgba(168, 100, 17, 0.12);
+      --err: #B23A3A;
+      --err-soft: rgba(178, 58, 58, 0.11);
+      --star: #C28910;
+      --star-soft: rgba(194, 137, 16, 0.14);
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+      --nav-bg: rgba(246, 248, 250, 0.92);
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
     html.no-scroll, body.no-scroll { overflow: hidden !important; touch-action: none; }
-    body {
-      background: var(--bg); color: var(--text); margin: 0;
-      padding: 12px 18px 80px; display: flex; flex-direction: column;
-      align-items: center; min-height: 100vh;
+    svg { display: block; flex-shrink: 0; }
+    button, input, select { font-family: inherit; }
+
+    /* ============== APP SHELL (DESKTOP SIDEBAR + MOBILE BOTTOM NAV) ============== */
+    .app-shell { display: flex; min-height: 100vh; width: 100%; }
+
+    .sidebar {
+      width: 236px; flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px 14px; z-index: 50;
+    }
+    .side-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 20px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--accent);
+      color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem;
+      letter-spacing: -0.5px;
+    }
+    .brand-title { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; }
+    .brand-sub { font-size: 0.7rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    .side-nav { display: flex; flex-direction: column; gap: 4px; }
+    .side-btn {
+      width: 100%; background: transparent; border: none; color: var(--text-2);
+      padding: 10px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      cursor: pointer; transition: 0.14s; text-align: left;
+    }
+    .side-btn-l { display: flex; align-items: center; gap: 10px; }
+    .side-btn:hover { background: var(--surface-2); color: var(--text); }
+    .side-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .nav-badge {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--surface-3); color: var(--text);
+    }
+    .side-btn.active .nav-badge { background: var(--accent); color: #fff; }
+
+    .side-foot { padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+    .user-chip {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      border-radius: 10px; background: var(--surface-2); cursor: pointer; transition: 0.14s;
+    }
+    .user-chip:hover { background: var(--surface-3); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem;
     }
 
-    /* ============== LOGIN OVERLAY ============== */
+    /* Main Content Canvas */
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    /* Minimal Top App Bar (Adapts per screen) */
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 60px;
+    }
+    .hdr-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .hdr-title { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-sub { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center;
+      justify-content: center; cursor: pointer; transition: 0.14s; position: relative;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .icon-btn .dot-cnt {
+      position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.64rem;
+      font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong);
+      padding: 9px 15px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      gap: 7px; transition: 0.14s; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-3); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 700; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-h); }
+    .btn-ok { background: var(--ok); color: #fff; border-color: transparent; font-weight: 700; }
+    .btn-danger { background: var(--err-soft); color: var(--err); border-color: transparent; font-weight: 700; }
+    .btn-danger:hover:not(:disabled) { background: var(--err); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.76rem; border-radius: 8px; }
+    .btn-star-on { background: var(--star-soft); color: var(--star); border-color: var(--star); }
+
+    /* Views Container */
+    .view-screen { display: none; padding: 20px 24px 40px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .view-screen.active { display: block; animation: fadeUp 0.16s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Fullscreen Product Mode: hide sidebar & mobile bottom nav like Amazon/Tanishq */
+    body.in-product .sidebar { display: none; }
+    body.in-product .mobile-nav { display: none !important; }
+    body.in-product .view-screen { max-width: 1360px; padding-bottom: 84px; }
+
+    /* ============== LOGIN SCREEN ============== */
     #loginOverlay {
       position: fixed; inset: 0; background: var(--bg); z-index: 99999;
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .login-card {
-      background: var(--surface); border: 1px solid var(--border-s);
-      border-radius: 16px; padding: 28px 24px; width: 100%; max-width: 390px;
+      background: var(--surface); border: 1px solid var(--line-strong);
+      border-radius: 20px; padding: 32px 28px; width: 100%; max-width: 400px;
       box-shadow: var(--shadow);
     }
-    .login-card h2 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.3px; }
-    .login-card p { margin: 0 0 18px; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
-    .fld-lbl { display: block; font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 0 0 5px 2px; }
+    .login-card h2 { margin: 12px 0 6px; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.4px; }
+    .login-card p { margin: 0 0 22px; font-size: 0.84rem; color: var(--text-2); line-height: 1.5; }
+    .fld-lbl { display: block; font-size: 0.72rem; font-weight: 600; color: var(--text-2); margin: 0 0 6px 2px; }
     .fld-inp {
-      width: 100%; padding: 11px 13px; background: var(--surface-alt);
-      border: 1px solid var(--border-s); color: var(--text); border-radius: 9px;
-      font-size: 16px; font-weight: 600; outline: none; margin-bottom: 14px;
+      width: 100%; padding: 12px 14px; background: var(--surface-2);
+      border: 1px solid var(--line-strong); color: var(--text); border-radius: 10px;
+      font-size: 16px; font-weight: 500; outline: none; margin-bottom: 14px; transition: 0.14s;
     }
-    .fld-inp:focus { border-color: var(--accent); }
-    .login-msg { font-size: 0.8rem; font-weight: 600; margin-top: 12px; text-align: center; display: none; }
+    .fld-inp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .login-msg { font-size: 0.82rem; font-weight: 600; margin-top: 14px; text-align: center; display: none; }
     .login-msg.err { color: var(--err); }
     .login-msg.info { color: var(--accent); }
 
-    /* ============== BUTTONS & CONTROLS ============== */
-    .btn {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border-s);
-      padding: 8px 13px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      white-space: nowrap; transition: 0.14s; min-height: 36px;
+    /* ============== HOME (AG NORMS) ============== */
+    .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-tile {
+      background: var(--surface); border-radius: 14px; padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line);
     }
-    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-el); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-h); border-color: var(--accent-h); }
-    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
-    .btn-err { background: var(--err-bg); color: var(--err); border-color: rgba(220, 107, 107, 0.45); }
-    .btn-err:hover:not(:disabled) { background: var(--err); color: #fff; border-color: var(--err); }
-    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
-    .btn-ghost:hover:not(:disabled) { background: var(--surface-el); color: var(--text); border-color: transparent; }
-    .btn-sm { padding: 5px 10px; font-size: 0.74rem; border-radius: 7px; min-height: 30px; }
-    .btn-star-on { background: var(--star-bg); color: var(--star); border-color: var(--star); }
+    .stat-lbl { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+    .stat-num { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 0.74rem; color: var(--text-2); }
 
-    .seg {
-      display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border);
-      border-radius: 9px; padding: 3px; gap: 3px;
+    .search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .search-wrap {
+      flex: 1; min-width: 220px; position: relative; display: flex; align-items: center;
     }
-    .seg button {
-      background: none; border: none; color: var(--muted); padding: 6px 13px;
-      border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: 0.14s;
+    .search-wrap svg { position: absolute; left: 13px; color: var(--muted); pointer-events: none; }
+    .search-input {
+      width: 100%; padding: 10px 14px 10px 40px; background: var(--surface);
+      border: 1px solid var(--line-strong); border-radius: 12px; color: var(--text);
+      font-size: 0.88rem; outline: none; transition: 0.14s;
     }
-    .seg button:hover:not(.active) { color: var(--text); }
-    .seg button.active { background: var(--accent); color: #fff; }
+    .search-input:focus { border-color: var(--accent); }
 
-    /* ============== TOP HEADER ============== */
-    .topbar {
-      width: 100%; max-width: 1380px; display: flex; justify-content: space-between;
-      align-items: center; gap: 10px; flex-wrap: wrap;
-      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    .chip-row { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: var(--surface); color: var(--text-2); border: 1px solid var(--line-strong);
+      cursor: pointer; white-space: nowrap; transition: 0.14s; display: inline-flex; align-items: center; gap: 6px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .brand h1 { margin: 0; font-size: 1.12rem; font-weight: 800; letter-spacing: -0.3px; }
-    .meta-tag {
-      font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: var(--accent-soft); color: var(--accent);
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .chip.star-active { background: var(--star-soft); color: var(--star); border-color: var(--star); }
+
+    /* AG Cards Grid (Responsive: Clean Cards on Mobile & Tablet, Sleek List Rows on Desktop) */
+    .ag-list { display: flex; flex-direction: column; gap: 10px; }
+    .ag-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 15px 18px; display: grid; grid-template-columns: 1fr auto; gap: 14px;
+      align-items: center; cursor: pointer; transition: 0.15s;
     }
-    .meta-tag.muted { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
-    .top-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
-
-    .tab-pane { width: 100%; max-width: 1380px; display: none; flex-direction: column; gap: 10px; }
-    .tab-pane.active { display: flex; }
-
-    /* ============== KPI STRIP ============== */
-    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-    .kpi-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 16px; display: flex; flex-direction: column; gap: 3px;
+    .ag-card:hover { background: var(--surface-2); border-color: var(--line-strong); transform: translateY(-1px); }
+    .ag-card-title { font-size: 0.92rem; font-weight: 700; color: var(--text); line-height: 1.35; word-break: break-word; }
+    .ag-card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
+    .ag-metrics {
+      display: flex; align-items: center; gap: 20px; font-variant-numeric: tabular-nums;
     }
-    .kpi-lbl { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: var(--muted); }
-    .kpi-val { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
-    .kpi-sub { font-size: 0.71rem; color: var(--muted); }
+    .ag-m { display: flex; flex-direction: column; align-items: flex-end; min-width: 58px; }
+    .ag-m-lbl { font-size: 0.65rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .ag-m-val { font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
 
-    /* ============== TOOLBAR ============== */
-    .toolbar {
+    .pill-tag {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+      border-radius: 999px; font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+    }
+    .t-err { background: var(--err-soft); color: var(--err); }
+    .t-ok { background: var(--ok-soft); color: var(--ok); }
+    .t-warn { background: var(--warn-soft); color: var(--warn); }
+    .t-info { background: var(--accent-soft); color: var(--accent); }
+    .t-muted { background: var(--surface-3); color: var(--text-2); }
+
+    /* ============== SCREEN 2: AG COLLECTION (E-COMMERCE PHOTO GRID) ============== */
+    .ag-progress-strip {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 18px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .ag-prog-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .prog-track { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .prog-bar-fill { height: 100%; background: var(--ok); border-radius: 999px; transition: width 0.25s ease; }
+
+    .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .p-card {
+      background: var(--surface); border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--line); display: flex; flex-direction: column;
+      cursor: pointer; transition: 0.16s;
+    }
+    .p-card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: var(--shadow); }
+    .p-card.is-picked { border-color: var(--ok); }
+    .p-card.is-star { border-color: var(--star); }
+    .p-img-box {
+      width: 100%; aspect-ratio: 1 / 1; background: var(--canvas);
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .p-img-box img { width: 100%; height: 100%; object-fit: contain; padding: 12px; mix-blend-mode: multiply; opacity: 0; transition: opacity 0.2s; }
+    .p-img-box img.loaded { opacity: 1; }
+    .p-skel {
+      position: absolute; inset: 0; background: linear-gradient(110deg, #E5E1D9 25%, #F2EFE9 50%, #E5E1D9 75%);
+      background-size: 200% 100%; animation: shimmer 1.4s infinite linear;
+    }
+    @keyframes shimmer { to { background-position-x: -200%; } }
+    .p-badges-tl { position: absolute; top: 10px; left: 10px; display: flex; gap: 5px; flex-wrap: wrap; z-index: 2; }
+    .p-star-btn {
+      position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%;
+      border: none; background: rgba(255, 255, 255, 0.92); color: #475569;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      z-index: 3; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); transition: 0.15s;
+    }
+    .p-star-btn:hover { transform: scale(1.08); }
+    .p-star-btn.active { background: var(--star); color: #111; }
+    .p-info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; }
+    .p-code-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .p-code { font-size: 0.94rem; font-weight: 800; letter-spacing: -0.2px; }
+    .p-price { font-size: 0.92rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .p-sub { font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+
+    .pager-bar {
+      display: flex; justify-content: center; align-items: center; gap: 14px;
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line);
+    }
+
+    /* ============== SCREEN 3: DEDICATED PRODUCT DETAIL PAGE (AMAZON / TANISHQ FEEL) ============== */
+    .pdp-layout { display: grid; grid-template-columns: 480px 1fr; gap: 32px; align-items: start; }
+    .pdp-gallery { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 12px; }
+    .pdp-photo-frame {
+      width: 100%; aspect-ratio: 1 / 1; background: var(--canvas); border-radius: 20px;
+      position: relative; overflow: hidden; display: flex; align-items: center;
+      justify-content: center; cursor: zoom-in;
+    }
+    .pdp-photo-frame img { width: 100%; height: 100%; object-fit: contain; padding: 16px; mix-blend-mode: multiply; opacity: 0; transition: opacity 0.2s; }
+    .pdp-photo-frame img.loaded { opacity: 1; }
+    .pdp-fb { display: none; color: #586676; font-size: 0.9rem; font-weight: 600; z-index: 3; }
+    .pdp-zoom-hint {
+      position: absolute; bottom: 14px; right: 14px; background: rgba(15, 23, 42, 0.72);
+      color: #fff; padding: 6px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px; pointer-events: none;
+    }
+    .pdp-thumbs { display: none; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .pdp-thumbs.show { display: flex; }
+    .pdp-thumb {
+      width: 64px; height: 64px; border-radius: 12px; background: var(--canvas);
+      border: 2px solid transparent; padding: 4px; cursor: pointer; overflow: hidden; transition: 0.14s;
+    }
+    .pdp-thumb.active { border-color: var(--accent); transform: scale(1.04); }
+    .pdp-thumb img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+
+    /* Right Product Column (Whitespace over borders, clear hierarchy) */
+    .pdp-content { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding-top: 4px; }
+    .pdp-header { display: flex; flex-direction: column; gap: 6px; }
+    .pdp-eyebrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pdp-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+    .pdp-code { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
+    .pdp-ag { font-size: 0.84rem; color: var(--text-2); line-height: 1.4; }
+    .pdp-price-line { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+    .pdp-price { font-size: 1.55rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .pdp-price-meta { font-size: 0.82rem; color: var(--muted); }
+
+    /* Product Sections */
+    .pdp-sec-title {
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Interactive Variant Cards (Amazon/Tanishq Pill Selector Style — No Excel Table!) */
+    .variant-grid { display: flex; flex-direction: column; gap: 10px; }
+    .var-card {
+      background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px;
+      padding: 13px 16px; display: flex; flex-direction: column; gap: 10px;
+      transition: 0.14s; cursor: pointer;
+    }
+    .var-card:hover { background: var(--surface-2); border-color: var(--accent); }
+    .var-card.picked { background: var(--ok-soft); border-color: var(--ok); }
+    .var-card.uploaded { background: var(--warn-soft); border-color: var(--warn); }
+    .var-card-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .var-left { display: flex; align-items: center; gap: 12px; }
+    .var-check {
+      width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line-strong);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.14s;
+      color: transparent;
+    }
+    .var-card.picked .var-check { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .var-sku { font-size: 0.92rem; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .var-specs-inline { font-size: 0.78rem; color: var(--text-2); margin-top: 2px; }
+    .var-right { text-align: right; font-variant-numeric: tabular-nums; }
+    .var-wt { font-size: 0.9rem; font-weight: 700; }
+
+    /* Inline Action Controls when Variant is Picked */
+    .var-controls {
       display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 9px 12px;
+      padding-top: 10px; border-top: 1px solid var(--line);
     }
-    .search-box {
-      flex: 1; min-width: 190px; background: var(--surface-alt); border: 1px solid var(--border-s);
-      color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 0.84rem; outline: none; min-height: 36px;
+    .ctrl-select, .ctrl-qty, .ctrl-rem {
+      background: var(--surface); color: var(--text); border: 1px solid var(--line-strong);
+      border-radius: 8px; padding: 7px 10px; font-size: 0.8rem; font-weight: 600; outline: none;
     }
-    .search-box:focus { border-color: var(--accent); }
-    .sel-inp {
-      background: var(--surface-alt); border: 1px solid var(--border-s); color: var(--text);
-      padding: 7px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; outline: none; cursor: pointer; min-height: 36px;
-    }
-    .chk-pill {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700;
-      background: var(--surface-alt); border: 1px solid var(--border-s); color: var(--text);
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; user-select: none; transition: 0.14s; min-height: 36px;
-    }
-    .chk-pill input { accent-color: var(--accent); margin: 0; }
-    .chk-pill.star-on { border-color: var(--star); color: var(--star); background: var(--star-bg); }
+    .ctrl-select:focus, .ctrl-qty:focus, .ctrl-rem:focus { border-color: var(--accent); }
+    .ctrl-qty { width: 64px; text-align: center; }
+    .ctrl-rem { flex: 1; min-width: 140px; font-weight: 500; }
 
-    /* ============== AG NORMS TABLE ============== */
-    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .table-scroll { max-height: calc(100vh - 280px); overflow: auto; -webkit-overflow-scrolling: touch; }
-    .ag-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left; }
-    .ag-table th {
-      position: sticky; top: 0; background: var(--surface-el); color: var(--muted);
-      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.45px;
-      padding: 12px 13px; border-bottom: 1px solid var(--border-s); z-index: 2; white-space: nowrap;
+    /* Vertical Sales & Key Specs Grid (Clean, spacious, no heavy lines) */
+    .pdp-insights { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .insight-card {
+      background: var(--surface); border-radius: 16px; padding: 16px 18px;
+      border: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px;
     }
-    .ag-table td {
-      padding: 11px 13px; border-bottom: 1px solid var(--border);
-      font-variant-numeric: tabular-nums; vertical-align: middle;
-    }
-    .ag-table tbody tr { cursor: pointer; transition: background 0.12s; }
-    .ag-table tbody tr:hover { background: var(--accent-soft); }
-    .ag-name { font-weight: 700; max-width: 380px; word-break: break-word; line-height: 1.35; }
+    .i-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+    .i-row span { color: var(--muted); }
+    .i-row b { color: var(--text); font-weight: 600; }
+    .i-row b.accent { color: var(--accent); font-weight: 800; }
+    .i-row.dim b { color: var(--muted); opacity: 0.5; font-weight: 400; }
 
-    .badge {
-      display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px;
-      font-size: 0.7rem; font-weight: 800; white-space: nowrap;
+    /* Sticky Bottom Bar on Product Detail Page (Prev / Next Design) */
+    .pdp-footer-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+      padding: 10px 20px; padding-bottom: max(10px, env(safe-area-inset-bottom));
+      display: none; justify-content: space-between; align-items: center; gap: 12px;
     }
-    .b-short { background: var(--err-bg); color: var(--err); }
-    .b-ok { background: var(--ok-bg); color: var(--ok); }
-    .b-warn { background: var(--warn-bg); color: var(--warn); }
-    .b-info { background: var(--accent-soft); color: var(--accent); }
-    .b-muted { background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+    body.in-product .pdp-footer-bar { display: flex; }
 
-    /* ============== ACTIVE AG BANNER ============== */
-    .ag-banner {
-      display: none; background: var(--surface); border: 1px solid var(--accent);
-      border-radius: 12px; padding: 10px 15px; align-items: center;
-      justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    /* ============== DRAFTS & HISTORY SCREENS ============== */
+    .draft-list { display: flex; flex-direction: column; gap: 12px; }
+    .draft-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start;
     }
-    .ag-banner.show { display: flex; }
-    .prog-bar { width: 150px; height: 8px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-    .prog-fill { height: 100%; background: var(--ok); width: 0%; transition: width 0.2s ease; }
+    .draft-img {
+      width: 72px; height: 72px; border-radius: 12px; background: var(--canvas);
+      object-fit: contain; padding: 4px; mix-blend-mode: multiply; flex-shrink: 0; cursor: pointer;
+    }
+    .draft-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 
-    /* ============== GRID VIEW (SHORTLIST SURF MODE) ============== */
-    .grid-stage { display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    .grid-stage.active { display: grid; }
-    .grid-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: 0.15s;
+    .hist-batch {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      overflow: hidden; margin-bottom: 16px;
     }
-    .grid-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
-    .grid-card.is-star { border-color: var(--star); }
-    .grid-card.has-pick { border-color: var(--ok); }
-    .grid-img-wrap {
-      width: 100%; aspect-ratio: 1 / 1; background: var(--img-canvas);
-      position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
-    }
-    .grid-img-wrap img { width: 100%; height: 100%; object-fit: contain; padding: 10px; mix-blend-mode: multiply; opacity: 0; transition: opacity 0.16s; }
-    .grid-img-wrap img.loaded { opacity: 1; }
-    .grid-ph { position: absolute; color: #6E7B88; font-size: 0.72rem; font-weight: 600; }
-    .grid-tag-tl { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; flex-wrap: wrap; }
-    .star-btn {
-      position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%;
-      border: 1px solid var(--border-s); background: rgba(255, 255, 255, 0.94); color: #5A6878;
-      font-size: 1.05rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      z-index: 3; transition: 0.14s;
-    }
-    .star-btn:hover { transform: scale(1.08); }
-    .star-btn.active { background: var(--star); border-color: var(--star); color: #111; }
-    .grid-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-    .grid-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; font-size: 0.9rem; }
-
-    /* ============== FOCUS VIEW (OLD 460px IMAGE + COMPACT TOP BOX WITH VERTICAL SALES + VARIANTS BELOW) ============== */
-    .stage-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 15px; display: flex; gap: 18px;
-      align-items: flex-start; box-shadow: var(--shadow);
-    }
-    /* Full-size 460px sticky image column like earlier version */
-    .photo-panel {
-      width: 460px; min-width: 460px; position: sticky; top: 12px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .image-frame {
-      width: 100%; aspect-ratio: 1 / 1; background: var(--img-canvas); border-radius: 10px;
-      border: 1px solid var(--border); position: relative; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; cursor: zoom-in;
-    }
-    .image-frame img { width: 100%; height: 100%; object-fit: contain; padding: 10px; mix-blend-mode: multiply; opacity: 0; transition: opacity 0.16s; }
-    .img-loader {
-      position: absolute; inset: 0; background: var(--img-canvas); display: flex;
-      flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-      color: #556270; font-size: 0.78rem; font-weight: 600; z-index: 4;
-    }
-    .spinner { width: 28px; height: 28px; border: 3px solid #C7CFD8; border-top-color: #235366; border-radius: 50%; animation: spin 0.75s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .img-fb { display: none; color: #556270; font-size: 0.84rem; font-weight: 700; z-index: 5; }
-    .zoom-tag {
-      position: absolute; bottom: 8px; right: 8px; background: rgba(13, 18, 24, 0.74);
-      color: #fff; padding: 3px 8px; border-radius: 5px; font-size: 0.66rem; font-weight: 600; pointer-events: none;
-    }
-    .angle-strip { display: none; gap: 7px; justify-content: center; flex-wrap: wrap; }
-    .angle-strip.show { display: flex; }
-    .angle-thumb {
-      width: 56px; height: 56px; border-radius: 7px; background: var(--img-canvas);
-      border: 2px solid var(--border); padding: 2px; cursor: pointer; overflow: hidden;
-    }
-    .angle-thumb.active { border-color: var(--accent); }
-    .angle-thumb img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
-
-    /* Right Details Column alongside the 460px image */
-    .detail-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-
-    /* First Box: Header + Horizontal Details on left, Vertical Sales inside the same box on right */
-    .top-info-box {
-      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px;
-      display: grid; grid-template-columns: 1fr 168px; overflow: hidden;
-    }
-    .info-left {
-      padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between;
-      gap: 10px; min-width: 0;
-    }
-    .detail-head {
-      display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 8px; flex-wrap: wrap;
-    }
-    .des-code { font-size: 1.4rem; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -0.3px; line-height: 1.1; }
-    .des-ag { font-size: 0.76rem; color: var(--muted); margin-top: 3px; word-break: break-word; line-height: 1.3; }
-
-    /* Horizontal Specs Strip (old style, clean cells) */
-    .h-specs {
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
-      background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-    }
-    .h-cell {
-      padding: 6px 6px; border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0;
-    }
-    .h-cell:last-child { border-right: none; }
-    .h-lbl { font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--muted); white-space: nowrap; }
-    .h-val {
-      font-size: 0.76rem; font-weight: 700; color: var(--text); margin-top: 2px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-      font-variant-numeric: tabular-nums;
-    }
-    .h-val.hi { color: var(--accent); font-weight: 800; }
-
-    /* Vertical Sales Column inside the same top box */
-    .sales-col {
-      background: var(--surface-el); border-left: 1px solid var(--border);
-      padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; gap: 5px;
-    }
-    .sales-col-head {
-      font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
-      color: var(--muted); padding-bottom: 4px; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .v-row {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.76rem; font-variant-numeric: tabular-nums; gap: 6px;
-    }
-    .v-row span { color: var(--muted); }
-    .v-row b { color: var(--text); font-weight: 700; }
-    .v-row b.hi { color: var(--accent); font-weight: 800; }
-    .v-row.dim b { color: var(--muted); font-weight: 500; opacity: 0.55; }
-
-    /* Variants Picker Table right below First Box (side-by-side with the 460px image!) */
-    .tray { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; min-width: 0; }
-    .tray-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; background: var(--surface-el); border-bottom: 1px solid var(--border);
-      font-size: 0.74rem; font-weight: 800; gap: 8px; flex-wrap: wrap;
-    }
-    .tray-scroll { max-height: 315px; overflow: auto; -webkit-overflow-scrolling: touch; }
-    .tray-table { width: 100%; border-collapse: collapse; font-size: 0.77rem; text-align: left; }
-    .tray-table th {
-      position: sticky; top: 0; background: var(--surface-el); color: var(--muted);
-      font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.35px;
-      padding: 8px 8px; border-bottom: 1px solid var(--border); z-index: 2; white-space: nowrap;
-    }
-    .tray-table td {
-      padding: 8px 8px; border-bottom: 1px solid var(--border);
-      white-space: nowrap; font-variant-numeric: tabular-nums; vertical-align: middle;
-    }
-    .tray-table tbody tr { cursor: pointer; border-left: 3px solid transparent; transition: background 0.1s; }
-    .tray-table tbody tr:hover { background: var(--surface-el); }
-    .tray-table tbody tr.row-picked { background: var(--ok-bg); border-left-color: var(--ok); }
-    .tray-table tbody tr.row-uploaded { background: var(--warn-bg); border-left-color: var(--warn); }
-    .mini-sel, .mini-qty, .mini-rem {
-      background: var(--surface); color: var(--text); border: 1px solid var(--border-s);
-      border-radius: 5px; padding: 4px 6px; font-size: 0.73rem; font-weight: 700; outline: none;
-    }
-    .mini-qty { width: 46px; text-align: center; }
-    .mini-rem { width: 112px; font-weight: 500; border-style: dashed; }
-    .key-num {
-      display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
-      border-radius: 4px; background: var(--surface); border: 1px solid var(--border-s);
-      font-size: 0.63rem; font-weight: 800; font-family: monospace; margin-right: 5px; color: var(--muted);
-    }
-
-    /* ============== BOTTOM NAV ============== */
-    .bottom-nav {
-      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
-      width: calc(100% - 36px); max-width: 1380px; background: var(--surface);
-      border: 1px solid var(--border-s); border-radius: 12px;
-      padding: 8px 14px; padding-bottom: max(8px, env(safe-area-inset-bottom));
-      display: none; justify-content: space-between; align-items: center;
-      box-shadow: var(--shadow); z-index: 400;
-    }
-    .bottom-nav.show { display: flex; }
-    .jump-inp {
-      width: 60px; padding: 6px; text-align: center; background: var(--surface-alt);
-      border: 1px solid var(--border-s); color: var(--text); border-radius: 7px;
-      font-weight: 700; font-size: 0.84rem;
-    }
-
-    /* ============== DRAFTS DRAWER ============== */
-    .backdrop { display: none; position: fixed; inset: 0; background: rgba(10, 14, 20, 0.58); z-index: 5000; backdrop-filter: blur(2px); }
-    .backdrop.active { display: block; }
-    .drawer {
-      position: fixed; top: 0; right: -490px; width: 470px; max-width: 96vw;
-      height: 100vh; height: 100dvh; background: var(--surface);
-      border-left: 1px solid var(--border-s); z-index: 5001; transition: right 0.2s;
-      display: flex; flex-direction: column; box-shadow: var(--shadow);
-    }
-    .drawer.active { right: 0; }
-    .drawer-head { padding: 15px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .drawer-head h3 { margin: 0; font-size: 1.02rem; }
-    .drawer-close { background: none; border: none; font-size: 1.5rem; color: var(--muted); cursor: pointer; padding: 4px 8px; }
-    .drawer-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px; }
-    .drawer-foot { padding: 12px 14px; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-
-    .draft-item {
-      display: flex; gap: 11px; background: var(--surface-el); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px; margin-bottom: 10px; align-items: flex-start;
-    }
-    .draft-thumb {
-      width: 62px; height: 62px; border-radius: 7px; background: var(--img-canvas);
-      object-fit: contain; padding: 3px; mix-blend-mode: multiply; flex-shrink: 0;
-    }
-    .draft-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-    .draft-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 800; }
-    .draft-sub { font-size: 0.73rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .draft-ctrls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-
-    /* ============== HISTORY ============== */
-    .hist-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
-    .hist-head {
-      padding: 12px 16px; background: var(--surface-el); border-bottom: 1px solid var(--border);
+    .hist-batch-head {
+      padding: 14px 18px; background: var(--surface-2); border-bottom: 1px solid var(--line);
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
-
-    /* ============== LIGHTBOX ============== */
-    .modal-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(10, 14, 20, 0.9);
-      backdrop-filter: blur(5px); z-index: 9000; align-items: center; justify-content: center; padding: 12px;
+    .hist-row {
+      padding: 12px 18px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .modal-overlay.active { display: flex; }
-    .lb-wrap { width: 96vw; max-width: 1180px; display: flex; flex-direction: column; gap: 10px; }
+    .hist-row:last-child { border-bottom: none; }
+
+    /* ============== SLIDE-UP BOTTOM SHEET / SIDE DRAWER (FILTERS & SETTINGS) ============== */
+    .sheet-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(3px); z-index: 5000;
+    }
+    .sheet-backdrop.active { display: block; }
+    .sheet {
+      position: fixed; top: 0; right: -420px; width: 400px; max-width: 94vw;
+      height: 100vh; height: 100dvh; background: var(--surface);
+      border-left: 1px solid var(--line-strong); z-index: 5001;
+      transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), right 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex; flex-direction: column; box-shadow: var(--shadow);
+    }
+    .sheet.active { right: 0; }
+    .sheet-head {
+      padding: 18px 20px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sheet-head h3 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+    .sheet-foot { padding: 14px 20px; padding-bottom: max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; gap: 10px; }
+
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 14px; background: var(--surface-2); border-radius: 12px;
+    }
+
+    /* ============== FULLSCREEN LIGHTBOX ============== */
+    .lb-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(8, 11, 16, 0.94);
+      backdrop-filter: blur(8px); z-index: 9000; flex-direction: column; padding: 16px; gap: 12px;
+    }
+    .lb-overlay.active { display: flex; }
+    .lb-top { display: flex; justify-content: space-between; align-items: center; color: #fff; }
     .lb-stage {
-      width: 100%; height: calc(100vh - 150px); background: var(--img-canvas);
-      border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+      flex: 1; min-height: 0; background: var(--canvas); border-radius: 16px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
-    .lb-stage img { width: 100%; height: 100%; object-fit: contain; padding: 12px; mix-blend-mode: multiply; }
+    .lb-stage img { width: 100%; height: 100%; object-fit: contain; padding: 14px; mix-blend-mode: multiply; }
 
-    /* ============== RESPONSIVE / ANDROID OPTIMIZATION ============== */
-    @media (max-width: 1180px) {
-      .photo-panel { width: 400px; min-width: 400px; }
-      .h-specs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .h-cell { border-bottom: 1px solid var(--border); }
+    /* ============== TOAST NOTIFICATION ============== */
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong);
+      padding: 10px 18px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      box-shadow: var(--shadow); z-index: 9999; opacity: 0; pointer-events: none;
+      transition: 0.2s ease; white-space: nowrap;
     }
-    @media (max-width: 1040px) {
-      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
-      .grid-stage { grid-template-columns: repeat(3, 1fr); }
-      .photo-panel { width: 350px; min-width: 350px; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ============== MOBILE BOTTOM NAVIGATION (ANDROID NATIVE FEEL) ============== */
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: var(--nav-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
+      padding: 6px 8px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .mnav-btn {
+      background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; padding: 6px 4px;
+      font-size: 0.68rem; font-weight: 600; cursor: pointer; position: relative;
+    }
+    .mnav-btn.active { color: var(--accent); font-weight: 700; }
+    .mnav-badge {
+      position: absolute; top: 2px; right: calc(50% - 20px); min-width: 16px; height: 16px;
+      padding: 0 4px; border-radius: 999px; background: var(--accent); color: #fff;
+      font-size: 0.62rem; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ============== RESPONSIVE BREAKPOINTS ============== */
+    @media (max-width: 1120px) {
+      .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pdp-layout { grid-template-columns: 400px 1fr; gap: 24px; }
     }
     @media (max-width: 900px) {
-      body { padding: 10px 10px 84px; }
-      .topbar { gap: 8px; margin-bottom: 10px; padding-bottom: 8px; }
-      .topbar .seg { width: 100%; justify-content: space-between; }
-      .topbar .seg button { flex: 1; padding: 8px 6px; font-size: 0.76rem; text-align: center; }
-      .stage-card { flex-direction: column; padding: 11px; gap: 12px; }
-      .photo-panel { width: 100%; min-width: 0; position: relative; top: 0; }
-      .image-frame { max-height: 360px; }
-      .detail-main { width: 100%; }
-      .tray-scroll { max-height: none; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .kpi-card { padding: 10px 12px; }
-      .kpi-val { font-size: 1.25rem; }
-      .bottom-nav { width: calc(100% - 20px); bottom: 8px; padding: 8px 10px; }
-      .key-num { display: none; }
-      .tray-keys-hint { display: none; }
-    }
-    @media (max-width: 640px) {
-      .grid-stage { grid-template-columns: repeat(2, 1fr); gap: 9px; }
-      .toolbar { padding: 8px 10px; gap: 7px; }
-      .search-box { min-width: 100%; font-size: 16px; }
-      .sel-inp { flex: 1; min-width: 120px; }
-      .top-info-box { grid-template-columns: 1fr; }
-      .sales-col {
-        border-left: none; border-top: 1px solid var(--border);
-        display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; padding: 10px 12px;
+      .sidebar { display: none; }
+      .mobile-nav { display: grid; }
+      .app-header { padding: 10px 14px; min-height: 56px; }
+      .view-screen { padding: 14px 14px 86px; }
+      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .stat-tile { padding: 13px 14px; }
+      .stat-num { font-size: 1.35rem; }
+      .ag-card { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
+      .ag-metrics { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); gap: 8px; }
+      .ag-m { align-items: flex-start; min-width: 0; }
+      .pdp-layout { grid-template-columns: 1fr; gap: 18px; }
+      .pdp-gallery { position: relative; top: 0; }
+      .pdp-photo-frame { border-radius: 16px; }
+      .pdp-code { font-size: 1.5rem; }
+      .pdp-price { font-size: 1.35rem; }
+      .pdp-insights { grid-template-columns: 1fr; }
+      /* Mobile Bottom Sheet transform for drawers */
+      .sheet {
+        top: auto; right: 0; left: 0; bottom: -85vh; width: 100%; max-width: 100%;
+        height: auto; max-height: 84dvh; border-left: none;
+        border-top: 1px solid var(--line-strong); border-radius: 20px 20px 0 0;
+        transition: bottom 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
-      .sales-col-head { grid-column: span 2; }
-      .des-code { font-size: 1.25rem; }
-      .tray-table th, .tray-table td { padding: 9px 7px; font-size: 0.78rem; }
-      .mini-sel, .mini-qty, .mini-rem { min-height: 32px; font-size: 0.76rem; }
+      .sheet.active { bottom: 0; right: 0; }
+    }
+    @media (max-width: 600px) {
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .p-info { padding: 10px; }
+      .p-code { font-size: 0.84rem; }
+      .p-price { font-size: 0.82rem; }
+      .p-star-btn { width: 32px; height: 32px; top: 7px; right: 7px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Multi-Store Login -->
+  <!-- ============== MULTI-STORE LOGIN ============== -->
   <div id="loginOverlay">
     <div class="login-card">
-      <h2>Model Stock Command Center</h2>
-      <p>Sign in with your store code and password to unlock live norms, suggestions, and Firebase sync.</p>
+      <div class="brand-mark" style="width:44px; height:44px; font-size:1.1rem;">MS</div>
+      <h2>Model Stock Studio</h2>
+      <p>Sign in with your store code and password to open your live norms, visual catalogue, and team sync.</p>
       <label class="fld-lbl">Store Code (BTQ)</label>
       <input type="text" id="inStore" class="fld-inp" placeholder="e.g. MAI" value="MAI" style="text-transform:uppercase;">
       <label class="fld-lbl">Store Password</label>
       <input type="password" id="inPass" class="fld-inp" placeholder="Enter store password" onkeydown="if(event.key==='Enter') doLogin()">
-      <label class="fld-lbl">Your Name (for Excel &amp; Live Sync)</label>
+      <label class="fld-lbl">Your Name</label>
       <input type="text" id="inUser" class="fld-inp" placeholder="e.g. Sravan" onkeydown="if(event.key==='Enter') doLogin()">
-      <button class="btn btn-primary" id="btnLogin" style="width:100%; justify-content:center; padding:11px;" onclick="doLogin()">Unlock Store Workspace</button>
+      <button class="btn btn-primary" id="btnLogin" style="width:100%; padding:12px; font-size:0.9rem;" onclick="doLogin()">Sign In</button>
       <div id="loginMsg" class="login-msg info"></div>
     </div>
   </div>
 
-  <!-- Top Navigation Header -->
-  <header class="topbar">
-    <div class="brand">
-      <h1>MS Command Center</h1>
-      <span class="meta-tag" id="pillStore">MAI</span>
-      <span class="meta-tag muted" id="pillDate">-</span>
-    </div>
-
-    <div class="seg">
-      <button id="tabBtnNorms" class="active" onclick="switchTab('norms')">AG Norms</button>
-      <button id="tabBtnPicker" onclick="switchTab('picker')">Visual Picker</button>
-      <button id="tabBtnHistory" onclick="switchTab('history')">History (<span id="histPendingBadge">0</span>)</button>
-    </div>
-
-    <div class="top-actions">
-      <button class="btn btn-sm btn-err" onclick="resetAllTestData()" title="Testing only: wipes all Firebase drafts, upload history, and ★ shortlists for this store">↺ Reset All</button>
-      <button class="btn btn-sm" id="btnTheme" onclick="toggleTheme()" title="Switch Dark / Light Theme">☀️</button>
-      <button class="btn btn-primary" onclick="toggleDraftDrawer(true)">Drafts (<span id="draftCountBadge">0</span>)</button>
-    </div>
-  </header>
-
-  <!-- ==================== TAB 1: AG NORMS ==================== -->
-  <section class="tab-pane active" id="paneNorms">
-    <div class="kpi-grid">
-      <div class="kpi-card"><span class="kpi-lbl">Norm AGs</span><span class="kpi-val" id="kpiNormAgs">0</span><span class="kpi-sub">Base Norm Qty &gt; 0</span></div>
-      <div class="kpi-card"><span class="kpi-lbl">Shortage AGs</span><span class="kpi-val" id="kpiShortAgs" style="color:var(--err);">0</span><span class="kpi-sub">Need MS additions</span></div>
-      <div class="kpi-card"><span class="kpi-lbl">Total Shortage</span><span class="kpi-val" id="kpiShortQty" style="color:var(--err);">0</span><span class="kpi-sub">Target designs needed</span></div>
-      <div class="kpi-card"><span class="kpi-lbl">Drafts Picked</span><span class="kpi-val" id="kpiDrafts" style="color:var(--ok);">0</span><span class="kpi-sub">Live Firebase cart</span></div>
-      <div class="kpi-card"><span class="kpi-lbl">Pending Uploaded</span><span class="kpi-val" id="kpiPendingUp" style="color:var(--warn);">0</span><span class="kpi-sub">Awaiting system update</span></div>
-    </div>
-
-    <div class="toolbar">
-      <input type="text" class="search-box" id="normSearch" placeholder="Search AG, Category, Need State, Band..." oninput="renderNormsTable()">
-      <div class="seg" title="Switch between Norm AGs, No-Norm AGs, or All">
-        <button id="nsNorm" class="active" onclick="setNormScope('norm')">Norm AGs</button>
-        <button id="nsNoNorm" onclick="setNormScope('nonorm')">No Norm</button>
-        <button id="nsAll" onclick="setNormScope('all')">All</button>
-      </div>
-      <select class="sel-inp" id="normCat" onchange="renderNormsTable()"><option value="">All Categories</option></select>
-      <select class="sel-inp" id="normCluster" onchange="renderNormsTable()">
-        <option value="">All Clusters</option>
-        <option value="PLAIN">PLAIN</option>
-        <option value="STUDDED">STUDDED</option>
-        <option value="MIA">MIA</option>
-      </select>
-      <select class="sel-inp" id="normClass" onchange="renderNormsTable()" title="ABC Priority Class from Alignment Report">
-        <option value="">All Classes</option>
-        <option value="A">Class A</option>
-        <option value="B">Class B</option>
-        <option value="C">Class C</option>
-      </select>
-      <label class="chk-pill"><input type="checkbox" id="normShortOnly" checked onchange="renderNormsTable()"> Shortage Only</label>
-    </div>
-
-    <div class="table-card">
-      <div class="table-scroll">
-        <table class="ag-table">
-          <thead>
-            <tr>
-              <th>AG</th>
-              <th>Category</th>
-              <th>Cluster</th>
-              <th style="text-align:right;">Norm Qty</th>
-              <th style="text-align:right;">Norm Wt/Val</th>
-              <th style="text-align:right;">Align %</th>
-              <th style="text-align:right;">Active MS</th>
-              <th style="text-align:right;">Shortage</th>
-              <th style="text-align:right;">Picked</th>
-              <th style="text-align:right;">Pending</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="normsBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 2: VISUAL PICKER ==================== -->
-  <section class="tab-pane" id="panePicker">
-    <div class="ag-banner" id="agBanner">
+  <div class="app-shell">
+    <!-- ============== DESKTOP SIDEBAR ============== -->
+    <aside class="sidebar">
       <div>
-        <div style="font-size:0.88rem; font-weight:800;" id="agBannerTitle">-</div>
-        <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;" id="agBannerSub">-</div>
+        <div class="side-brand">
+          <div class="brand-mark">MS</div>
+          <div>
+            <div class="brand-title">Model Stock</div>
+            <div class="brand-sub" id="sideStoreMeta">MAI • Latest</div>
+          </div>
+        </div>
+
+        <nav class="side-nav">
+          <button class="side-btn active" id="snav-home" onclick="navigate('home')">
+            <span class="side-btn-l">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              AG Norms
+            </span>
+          </button>
+          <button class="side-btn" id="snav-collection" onclick="openAllBrowse()">
+            <span class="side-btn-l">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              Browse Designs
+            </span>
+          </button>
+          <button class="side-btn" id="snav-drafts" onclick="navigate('drafts')">
+            <span class="side-btn-l">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              Drafts Bag
+            </span>
+            <span class="nav-badge" id="sBadgeDrafts">0</span>
+          </button>
+          <button class="side-btn" id="snav-history" onclick="navigate('history')">
+            <span class="side-btn-l">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Upload History
+            </span>
+            <span class="nav-badge" id="sBadgeHist">0</span>
+          </button>
+        </nav>
       </div>
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <div class="prog-bar"><div class="prog-fill" id="agProgFill"></div></div>
-        <span class="badge b-info" id="agProgText">0 / 0</span>
-        <button class="btn btn-sm" onclick="clearActiveAg()">✕ All AGs</button>
+
+      <div class="side-foot">
+        <div class="user-chip" onclick="openSheet('settingsSheet')">
+          <div class="avatar" id="sideAvatar">S</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:0.82rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="sideUser">Sravan</div>
+            <div style="font-size:0.7rem; color:var(--muted);">Settings &amp; Tools</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============== MAIN WORKSPACE ============== -->
+    <div class="main-area">
+      <!-- Dynamic Context Header -->
+      <header class="app-header">
+        <div class="hdr-left">
+          <button class="icon-btn" id="hdrBackBtn" style="display:none;" onclick="goBack()" title="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div style="min-width:0;">
+            <div class="hdr-title" id="hdrTitle">AG Norms</div>
+            <div class="hdr-sub" id="hdrSub">Loading store workspace...</div>
+          </div>
+        </div>
+
+        <div class="hdr-right">
+          <button class="icon-btn" id="hdrFilterBtn" style="display:none;" onclick="openActiveFilterSheet()" title="Filters & Sort">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+          <button class="icon-btn" id="hdrBagBtn" onclick="navigate('drafts')" title="Drafts Bag">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span class="dot-cnt" id="hdrBagCnt">0</span>
+          </button>
+          <button class="icon-btn" onclick="openSheet('settingsSheet')" title="Settings & Tools">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== SCREEN 1: HOME (AG NORMS) ==================== -->
+      <main class="view-screen active" id="screen-home">
+        <div class="hero-stats">
+          <div class="stat-tile"><span class="stat-lbl">Norm AGs</span><span class="stat-num" id="kpiNormAgs">0</span><span class="stat-sub">Base Norm Qty &gt; 0</span></div>
+          <div class="stat-tile"><span class="stat-lbl">Shortage AGs</span><span class="stat-num" id="kpiShortAgs" style="color:var(--err);">0</span><span class="stat-sub"><span id="kpiShortQty">0</span> designs needed</span></div>
+          <div class="stat-tile"><span class="stat-lbl">Drafts Picked</span><span class="stat-num" id="kpiDrafts" style="color:var(--ok);">0</span><span class="stat-sub">Synced live via Firebase</span></div>
+          <div class="stat-tile"><span class="stat-lbl">Pending Uploaded</span><span class="stat-num" id="kpiPendingUp" style="color:var(--warn);">0</span><span class="stat-sub">Awaiting system update</span></div>
+        </div>
+
+        <div class="search-row">
+          <div class="search-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" class="search-input" id="normSearch" placeholder="Search AG, category, need state..." oninput="renderNormsList()">
+          </div>
+          <button class="btn" onclick="openSheet('normFilterSheet')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filters
+          </button>
+        </div>
+
+        <div class="chip-row">
+          <button class="chip active" id="chScopeNorm" onclick="setNormScope('norm')">Norm AGs</button>
+          <button class="chip" id="chScopeNoNorm" onclick="setNormScope('nonorm')">No Norm</button>
+          <button class="chip" id="chScopeAll" onclick="setNormScope('all')">All AGs</button>
+          <button class="chip active" id="chShortOnly" onclick="toggleShortageOnly()">Shortage Only</button>
+        </div>
+
+        <div class="ag-list" id="agList"></div>
+      </main>
+
+      <!-- ==================== SCREEN 2: AG COLLECTION (PHOTO GRID) ==================== -->
+      <main class="view-screen" id="screen-collection">
+        <div class="ag-progress-strip" id="colAgStrip" style="display:none;">
+          <div class="ag-prog-top">
+            <div>
+              <div style="font-size:0.88rem; font-weight:700;" id="colAgName">-</div>
+              <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;" id="colAgMeta">-</div>
+            </div>
+            <span class="pill-tag t-info" id="colAgProgTxt">0 / 0</span>
+          </div>
+          <div class="prog-track"><div class="prog-bar-fill" id="colAgProgBar"></div></div>
+        </div>
+
+        <div class="search-row">
+          <div class="search-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" class="search-input" id="colSearch" placeholder="Search design code, SKU, finding..." oninput="debounceColFilter()">
+          </div>
+          <button class="btn" onclick="openSheet('colFilterSheet')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+            Sort &amp; Filter
+          </button>
+        </div>
+
+        <div class="chip-row">
+          <button class="chip active" id="chModeNew" onclick="setPickMode('new')">New / Blank</button>
+          <button class="chip" id="chModeActive" onclick="setPickMode('active')">Active MS</button>
+          <button class="chip" id="chModeAll" onclick="setPickMode('all')">All Statuses</button>
+          <button class="chip" id="chStarFilter" onclick="toggleStarFilter()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Shortlisted (<span id="starCount">0</span>)
+          </button>
+          <button class="chip" id="chClearStars" style="display:none;" onclick="clearStars()">Clear Shortlist</button>
+        </div>
+
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:12px;">
+          Showing <b id="colDesignCnt" style="color:var(--text);">0</b> designs (<span id="colSkuCnt">0</span> variants)
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+
+        <div class="pager-bar" id="colPager">
+          <button class="btn btn-sm" id="pgPrev" onclick="stepGridPage(-1)">← Previous</button>
+          <span style="font-size:0.82rem; color:var(--text-2); font-weight:600;">Page <b id="pgCur">1</b> of <b id="pgTot">1</b></span>
+          <button class="btn btn-sm" id="pgNext" onclick="stepGridPage(1)">Next →</button>
+        </div>
+      </main>
+
+      <!-- ==================== SCREEN 3: DEDICATED PRODUCT DETAIL PAGE ==================== -->
+      <main class="view-screen" id="screen-product">
+        <div class="pdp-layout">
+          <div class="pdp-gallery">
+            <div class="pdp-photo-frame" id="pdpPhotoFrame" onclick="openLightbox()">
+              <div class="p-skel" id="pdpSkel"></div>
+              <img id="pdpImg" alt="Jewellery Design" decoding="async">
+              <div class="pdp-fb" id="pdpFb">Image Unavailable</div>
+              <div class="pdp-zoom-hint">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                Zoom
+              </div>
+            </div>
+            <div class="pdp-thumbs" id="pdpThumbs"></div>
+          </div>
+
+          <div class="pdp-content">
+            <div class="pdp-header">
+              <div class="pdp-eyebrow">
+                <span class="pill-tag t-muted" id="pdpTypeTag">Standard</span>
+                <span class="pill-tag t-ok" id="pdpPickedTag" style="display:none;">Picked</span>
+                <span class="pill-tag t-warn" id="pdpUploadedTag" style="display:none;">Uploaded</span>
+                <span class="pill-tag t-warn" id="pdpOtherAgTag" style="display:none;">In Other AG</span>
+              </div>
+              <div class="pdp-title-row">
+                <div>
+                  <div class="pdp-code" id="pdpCode">---</div>
+                  <div class="pdp-ag" id="pdpAg">---</div>
+                </div>
+                <button class="btn btn-sm" id="pdpStarBtn" onclick="toggleStarCurrent()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span id="pdpStarLbl">Shortlist</span>
+                </button>
+              </div>
+              <div class="pdp-price-line">
+                <span class="pdp-price" id="pdpPrice">₹0</span>
+                <span class="pdp-price-meta" id="pdpPriceMeta">Live estimate incl. GST</span>
+              </div>
+            </div>
+
+            <!-- Interactive Variant Selector (Right alongside photo on PC, first thing below photo on Android!) -->
+            <div>
+              <div class="pdp-sec-title">
+                <span>Select Variants (<span id="pdpVarCnt">0</span>)</span>
+                <span style="color:var(--ok); text-transform:none; font-weight:700;" id="pdpPickedSummary"></span>
+              </div>
+              <div class="variant-grid" id="pdpVariantGrid"></div>
+            </div>
+
+            <!-- Vertical Sales & Product Specifications -->
+            <div class="pdp-insights">
+              <div class="insight-card">
+                <div class="pdp-sec-title" style="margin-bottom:4px;"><span>Sales Performance</span><span id="pdpHbt">-</span></div>
+                <div class="i-row" id="rBtq"><span>BTQ Sales</span><b id="vBtq">-</b></div>
+                <div class="i-row" id="rClus"><span>Cluster Sales</span><b id="vClus">-</b></div>
+                <div class="i-row" id="rReg"><span>Region Sales</span><b id="vReg">-</b></div>
+                <div class="i-row" id="rUni"><span>Unified Region</span><b id="vUni">-</b></div>
+                <div class="i-row" id="rNat"><span>National Sales</span><b class="accent" id="vNat">-</b></div>
+              </div>
+
+              <div class="insight-card">
+                <div class="pdp-sec-title" style="margin-bottom:4px;"><span>Product Details</span><span id="pdpKaratTop">-</span></div>
+                <div class="i-row"><span>Gross Weight</span><b id="vGwt">-</b></div>
+                <div class="i-row"><span>Net Weight</span><b id="vNwt">-</b></div>
+                <div class="i-row"><span>Stone Weight</span><b id="vSwt">-</b></div>
+                <div class="i-row"><span>Making Charge</span><b id="vMc">-</b></div>
+                <div class="i-row"><span>Complexity</span><b id="vComp">-</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== SCREEN 4: DRAFTS BAG ==================== -->
+      <main class="view-screen" id="screen-drafts">
+        <div class="search-row" style="justify-content:space-between;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+            <select class="btn btn-sm" id="drFilterUser" onchange="renderDraftsScreen()"><option value="">All Team Members</option></select>
+            <select class="btn btn-sm" id="drFilterTag" onchange="renderDraftsScreen()">
+              <option value="">All Status Tags</option>
+              <option value="MTAR">MTAR</option><option value="R-NPI">R-NPI</option>
+              <option value="S-NPI">S-NPI</option><option value="IN-Active">IN-Active</option>
+              <option value="Blocklist">Blocklist</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="exportWorkingExcel()">Download Copy-Paste Excel</button>
+            <button class="btn btn-ok" onclick="markDraftsUploaded()">Mark as Uploaded</button>
+          </div>
+        </div>
+        <div class="draft-list" id="draftList"></div>
+      </main>
+
+      <!-- ==================== SCREEN 5: UPLOAD HISTORY ==================== -->
+      <main class="view-screen" id="screen-history">
+        <div class="search-row" style="justify-content:space-between;">
+          <div style="font-size:0.84rem; color:var(--text-2);">Auto-reconciles uploaded batches against the latest suggestion report.</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="closeAllCompletedHistory()">Close All Completed</button>
+            <button class="btn btn-sm btn-primary" onclick="exportPendingHistoryExcel()">Re-Export Pending Excel</button>
+          </div>
+        </div>
+        <div id="historyList"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============== STICKY PRODUCT FOOTER (PREV / NEXT DESIGN) ============== -->
+  <div class="pdp-footer-bar">
+    <button class="btn btn-sm" id="pdpPrevBtn" onclick="stepProduct(-1)">← Previous</button>
+    <span style="font-size:0.8rem; color:var(--text-2); font-weight:600;" id="pdpCounter">1 of 1</span>
+    <button class="btn btn-sm btn-primary" id="pdpNextBtn" onclick="stepProduct(1)">Next →</button>
+  </div>
+
+  <!-- ============== ANDROID BOTTOM NAVIGATION ============== -->
+  <nav class="mobile-nav">
+    <button class="mnav-btn active" id="mnav-home" onclick="navigate('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Norms
+    </button>
+    <button class="mnav-btn" id="mnav-collection" onclick="openAllBrowse()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      Browse
+    </button>
+    <button class="mnav-btn" id="mnav-drafts" onclick="navigate('drafts')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Drafts
+      <span class="mnav-badge" id="mBadgeDrafts">0</span>
+    </button>
+    <button class="mnav-btn" id="mnav-history" onclick="navigate('history')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      History
+      <span class="mnav-badge" id="mBadgeHist" style="background:var(--warn);">0</span>
+    </button>
+  </nav>
+
+  <!-- ============== SHEETS (NORM FILTERS, COLLECTION FILTERS, SETTINGS) ============== -->
+  <div class="sheet-backdrop" id="sheetBackdrop" onclick="closeAllSheets()"></div>
+
+  <!-- Sheet 1: AG Norms Filters -->
+  <div class="sheet" id="normFilterSheet">
+    <div class="sheet-head"><h3>Filter AG Norms</h3><button class="icon-btn" onclick="closeAllSheets()">✕</button></div>
+    <div class="sheet-body">
+      <div>
+        <label class="fld-lbl">Category</label>
+        <select class="fld-inp" id="normCat" onchange="renderNormsList()"><option value="">All Categories</option></select>
+      </div>
+      <div>
+        <label class="fld-lbl">Cluster</label>
+        <select class="fld-inp" id="normCluster" onchange="renderNormsList()">
+          <option value="">All Clusters</option><option value="PLAIN">PLAIN</option>
+          <option value="STUDDED">STUDDED</option><option value="MIA">MIA</option>
+        </select>
+      </div>
+      <div>
+        <label class="fld-lbl">Priority Class (ABC)</label>
+        <select class="fld-inp" id="normClass" onchange="renderNormsList()">
+          <option value="">All Classes</option><option value="A">Class A (Top Priority)</option>
+          <option value="B">Class B</option><option value="C">Class C</option>
+        </select>
       </div>
     </div>
-
-    <div class="toolbar">
-      <input type="text" class="search-box" id="pickSearch" placeholder="Search Design, SKU, AG, Complexity, Finding..." oninput="debouncePickFilter()">
-      <div class="seg">
-        <button id="mNew" class="active" onclick="setPickMode('new')">New / Blank</button>
-        <button id="mActive" onclick="setPickMode('active')">Active MS</button>
-        <button id="mAll" onclick="setPickMode('all')">All</button>
-      </div>
-      <div class="seg">
-        <button id="vFocus" class="active" onclick="setViewMode('focus')">Focus</button>
-        <button id="vGrid" onclick="setViewMode('grid')">Grid</button>
-      </div>
-      <button class="chk-pill" id="btnStarFilter" onclick="toggleStarFilter()" title="Filter only designs shortlisted in Grid View">★ Shortlisted (<span id="starCount">0</span>)</button>
-      <select class="sel-inp" id="pickSort" onchange="applyPickerFilters()">
-        <option value="nat_desc">National Sales ↓</option>
-        <option value="uni_desc">Unified Reg ↓</option>
-        <option value="reg_desc">Region Sales ↓</option>
-        <option value="btq_desc">BTQ Sales ↓</option>
-        <option value="wt_asc">Weight ↑</option>
-        <option value="wt_desc">Weight ↓</option>
-        <option value="default">Default</option>
-      </select>
-      <label class="chk-pill"><input type="checkbox" id="hideExcl" checked onchange="applyPickerFilters()"> Hide Excl</label>
+    <div class="sheet-foot">
+      <button class="btn" style="flex:1;" onclick="resetNormFilters()">Reset</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="closeAllSheets()">Apply</button>
     </div>
+  </div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--muted); flex-wrap:wrap; gap:8px; padding:0 4px;">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <button class="btn btn-sm" id="btnBackGrid" style="display:none;" onclick="setViewMode('grid')">← Back to Grid</button>
-        <span>Showing <b id="pickDesignsCnt" style="color:var(--text);">0</b> designs (<span id="pickSkusCnt">0</span> SKUs)</span>
+  <!-- Sheet 2: Collection Sort & Filter -->
+  <div class="sheet" id="colFilterSheet">
+    <div class="sheet-head"><h3>Sort &amp; Filter Designs</h3><button class="icon-btn" onclick="closeAllSheets()">✕</button></div>
+    <div class="sheet-body">
+      <div>
+        <label class="fld-lbl">Sort Designs By</label>
+        <select class="fld-inp" id="colSort" onchange="applyCollectionFilters()">
+          <option value="nat_desc">National Sales (High → Low)</option>
+          <option value="uni_desc">Unified Region Sales (High → Low)</option>
+          <option value="reg_desc">Region Sales (High → Low)</option>
+          <option value="btq_desc">BTQ Sales (High → Low)</option>
+          <option value="wt_asc">Weight (Light → Heavy)</option>
+          <option value="wt_desc">Weight (Heavy → Light)</option>
+          <option value="default">Default Order</option>
+        </select>
       </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button class="btn btn-sm btn-ghost" id="btnClearStars" style="display:none;" onclick="clearShortlistStars()">Clear ★</button>
-        <span>Default Tag:</span>
-        <select class="mini-sel" id="defaultTagSel">
-          <option value="MTAR">MTAR</option>
-          <option value="R-NPI">R-NPI</option>
-          <option value="S-NPI">S-NPI</option>
-          <option value="IN-Active">IN-Active</option>
+      <div class="setting-row">
+        <div>
+          <div style="font-size:0.86rem; font-weight:600;">Hide Exclusions &amp; Blocklist</div>
+          <div style="font-size:0.74rem; color:var(--muted);">Skip blocked or excluded SKUs automatically</div>
+        </div>
+        <input type="checkbox" id="colHideExcl" checked style="width:18px; height:18px; accent-color:var(--accent);" onchange="applyCollectionFilters()">
+      </div>
+      <div>
+        <label class="fld-lbl">Default Tag When Picking</label>
+        <select class="fld-inp" id="defaultTagSel">
+          <option value="MTAR">MTAR</option><option value="R-NPI">R-NPI</option>
+          <option value="S-NPI">S-NPI</option><option value="IN-Active">IN-Active</option>
           <option value="Blocklist">Blocklist</option>
         </select>
       </div>
     </div>
+    <div class="sheet-foot">
+      <button class="btn btn-primary" style="width:100%;" onclick="closeAllSheets()">Done</button>
+    </div>
+  </div>
 
-    <!-- Grid View (Fast Shortlist Surf) -->
-    <div class="grid-stage" id="gridStage"></div>
-
-    <!-- Focus View: Old 460px Image + First Box (Horizontal Details + Vertical Sales) + Variants Right Below -->
-    <div class="stage-card" id="focusStage">
-      <div class="photo-panel">
-        <div class="image-frame" id="mainImgFrame" onclick="openLightbox()">
-          <div class="img-loader" id="imgLoader"><div class="spinner"></div><span>Loading...</span></div>
-          <img id="mainImg" alt="Design" decoding="async">
-          <div class="img-fb" id="imgFb">🖼️ Image Unavailable</div>
-          <div class="zoom-tag">🔍 Tap to Zoom</div>
+  <!-- Sheet 3: Settings & Testing Tools (Tucked cleanly away from top bar!) -->
+  <div class="sheet" id="settingsSheet">
+    <div class="sheet-head"><h3>Workspace Settings</h3><button class="icon-btn" onclick="closeAllSheets()">✕</button></div>
+    <div class="sheet-body">
+      <div class="setting-row">
+        <div>
+          <div style="font-size:0.88rem; font-weight:700;" id="setStoreLbl">Store MAI</div>
+          <div style="font-size:0.75rem; color:var(--muted);" id="setUserLbl">Signed in as Sravan</div>
         </div>
-        <div class="angle-strip" id="angleStrip"></div>
+        <span class="pill-tag t-ok">Live Sync</span>
       </div>
 
-      <div class="detail-main">
-        <!-- First Box: Header + Horizontal Specs on left, Vertical Sales inside the same box on right -->
-        <div class="top-info-box">
-          <div class="info-left">
-            <div class="detail-head">
-              <div>
-                <div class="des-code" id="dispDesign">---</div>
-                <div class="des-ag" id="dispAg">---</div>
-              </div>
-              <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-                <span class="badge b-warn" id="badgeOtherAg" style="display:none;">⚠ Other AG</span>
-                <span class="badge b-warn" id="badgeUploaded" style="display:none;">⏳ Uploaded</span>
-                <span class="badge b-ok" id="badgePicked" style="display:none;">✓ Picked</span>
-                <button class="btn btn-sm" id="btnFocusStar" onclick="toggleStarCurrent()">☆ Shortlist</button>
-              </div>
-            </div>
-
-            <!-- Horizontal Details Strip (old style) -->
-            <div class="h-specs">
-              <div class="h-cell"><span class="h-lbl">Karat</span><span class="h-val" id="cKarat">-</span></div>
-              <div class="h-cell"><span class="h-lbl">Gross / Net</span><span class="h-val" id="cWt">-</span></div>
-              <div class="h-cell"><span class="h-lbl">Stone</span><span class="h-val" id="cSwt">-</span></div>
-              <div class="h-cell"><span class="h-lbl">MC</span><span class="h-val" id="cMc">-</span></div>
-              <div class="h-cell"><span class="h-lbl">Type / HBT</span><span class="h-val" id="cTypeHbt">-</span></div>
-              <div class="h-cell"><span class="h-lbl">Live Est</span><span class="h-val hi" id="cPrice">-</span></div>
-            </div>
-          </div>
-
-          <!-- Vertical Sales inside the same box -->
-          <div class="sales-col">
-            <div class="sales-col-head"><span>Sales</span><span>Qty</span></div>
-            <div class="v-row" id="rowBtq"><span>BTQ</span><b id="sBtq">-</b></div>
-            <div class="v-row" id="rowClus"><span>Cluster</span><b id="sClus">-</b></div>
-            <div class="v-row" id="rowReg"><span>Region</span><b id="sReg">-</b></div>
-            <div class="v-row" id="rowUni"><span>Unified</span><b id="sUni">-</b></div>
-            <div class="v-row" id="rowNat"><span>National</span><b class="hi" id="sNat">-</b></div>
-          </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-size:0.86rem; font-weight:600;">Appearance</div>
+          <div style="font-size:0.74rem; color:var(--muted);">Switch Midnight Slate / Warm Stone</div>
         </div>
+        <button class="btn btn-sm" id="setThemeBtn" onclick="toggleTheme()">Light Mode</button>
+      </div>
 
-        <!-- Variants Table right below First Box (side-by-side with 460px image!) -->
-        <div class="tray">
-          <div class="tray-head">
-            <span>Variants (<span id="trayCnt">0</span>)<span class="tray-keys-hint" style="font-weight:500; color:var(--muted);"> — Keys: 1–9 Pick • S Shortlist • ←/→ Design • Z Zoom</span></span>
-            <span id="trayPickedInfo" style="color:var(--ok);"></span>
-          </div>
-          <div class="tray-scroll">
-            <table class="tray-table">
-              <thead>
-                <tr>
-                  <th style="width:48px;">Pick</th>
-                  <th>Variant SKU</th>
-                  <th>Sz</th>
-                  <th>Find</th>
-                  <th>Prol</th>
-                  <th style="text-align:right;">Wt (g)</th>
-                  <th>Cur MS</th>
-                  <th>Req Status</th>
-                  <th>Qty</th>
-                  <th>Remark</th>
-                </tr>
-              </thead>
-              <tbody id="trayBody"></tbody>
-            </table>
-          </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-size:0.86rem; font-weight:600;">Live Gold Rate</div>
+          <div style="font-size:0.74rem; color:var(--muted);" id="setRatesLbl">22K ₹11,750/g</div>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- ==================== TAB 3: UPLOAD HISTORY ==================== -->
-  <section class="tab-pane" id="paneHistory">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div>
-        <div style="font-size:1.05rem; font-weight:800;">Upload History &amp; Live Status Reconciliation</div>
-        <div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">Automatically compares your uploaded requests against the latest <b>suggestion_report.xlsx</b>.</div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn" onclick="closeAllCompletedHistory()">✓ Close All Completed</button>
-        <button class="btn btn-primary" onclick="exportPendingHistoryExcel()">📥 Re-Export Pending Excel</button>
-      </div>
-    </div>
-    <div id="historyContainer"></div>
-  </section>
-
-  <!-- Bottom Nav (Visual Picker) -->
-  <nav class="bottom-nav" id="bottomNav">
-    <button class="btn" id="btnPrev" onclick="navStep(-1)">← Prev</button>
-    <div style="display:flex; align-items:center; gap:7px; font-size:0.82rem; color:var(--muted);">
-      <span id="navUnit">Design</span>
-      <input type="number" class="jump-inp" id="jumpInp" min="1" onchange="navJump(this.value)">
-      <span>of <b id="navTotal" style="color:var(--text);">0</b></span>
-    </div>
-    <button class="btn" id="btnNext" onclick="navStep(1)">Next →</button>
-  </nav>
-
-  <!-- Slide-Out Drafts Drawer -->
-  <div class="backdrop" id="draftBackdrop" onclick="toggleDraftDrawer(false)"></div>
-  <aside class="drawer" id="draftDrawer">
-    <div class="drawer-head">
-      <h3>Live Drafts (<span id="draftDrawerCnt">0</span>)</h3>
-      <button class="drawer-close" onclick="toggleDraftDrawer(false)">×</button>
-    </div>
-    <div style="padding:10px 14px; border-bottom:1px solid var(--border); display:flex; gap:8px;">
-      <select class="sel-inp" id="draftFilterUser" style="flex:1; padding:6px 8px; font-size:0.76rem;" onchange="renderDraftDrawer()"><option value="">All Users</option></select>
-      <select class="sel-inp" id="draftFilterTag" style="flex:1; padding:6px 8px; font-size:0.76rem;" onchange="renderDraftDrawer()">
-        <option value="">All Tags</option>
-        <option value="MTAR">MTAR</option>
-        <option value="R-NPI">R-NPI</option>
-        <option value="S-NPI">S-NPI</option>
-        <option value="IN-Active">IN-Active</option>
-        <option value="Blocklist">Blocklist</option>
-      </select>
-    </div>
-    <div class="drawer-body" id="draftBody"></div>
-    <div class="drawer-foot">
-      <button class="btn btn-primary" style="justify-content:center; padding:10px;" onclick="exportWorkingExcel()">📊 Download Copy-Paste Excel</button>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-ok" style="flex:1; justify-content:center;" onclick="markDraftsUploaded()">✔ Mark as Uploaded</button>
-        <button class="btn btn-err" onclick="clearAllDrafts()">Clear</button>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Lightbox (Swipe-Enabled for Android) -->
-  <div class="modal-overlay" id="lbModal" onclick="if(event.target.id==='lbModal') closeLightbox()">
-    <div class="lb-wrap">
-      <div style="display:flex; justify-content:space-between; align-items:center; color:#fff; gap:8px;">
-        <b id="lbTitle" style="font-family:monospace; font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></b>
-        <button class="btn btn-sm" onclick="closeLightbox()">✕ Close</button>
-      </div>
-      <div class="lb-stage" id="lbStage"><img id="lbImg" alt="Zoom"></div>
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <button class="btn" onclick="navStep(-1); syncLightbox();">← Prev</button>
-        <button class="btn" id="lbStarBtn" onclick="toggleStarCurrent(); syncLightbox();">☆ Shortlist</button>
-        <button class="btn" onclick="navStep(1); syncLightbox();">Next →</button>
+      <div style="padding-top:10px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Testing &amp; Session</div>
+        <button class="btn btn-danger" style="width:100%;" onclick="resetAllTestData()">Reset All Test Data (Drafts, History &amp; Shortlist)</button>
+        <button class="btn" style="width:100%;" onclick="location.reload()">Switch Store / Sign Out</button>
       </div>
     </div>
   </div>
+
+  <!-- ============== LIGHTBOX ============== -->
+  <div class="lb-overlay" id="lbOverlay" onclick="if(event.target.id==='lbOverlay') closeLightbox()">
+    <div class="lb-top">
+      <b id="lbTitle" style="font-size:0.95rem;"></b>
+      <button class="btn btn-sm" onclick="closeLightbox()">Close</button>
+    </div>
+    <div class="lb-stage" id="lbStage"><img id="lbImg" alt="Zoom"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
 
   <script>
     // ================= FIREBASE =================
@@ -805,57 +994,163 @@
     let storeNorms = [], normByAg = new Map(), allSkus = [], skuByCode = new Map(), designAllSkus = new Map();
     let draftsMap = {}, uploadsMap = {}, pendingUploadedBySku = new Map();
 
-    let activeTab = "norms";
-    let normScope = "norm";   // "norm" | "nonorm" | "all"
+    // Navigation & Filter State
+    let currentScreen = "home"; // "home" | "collection" | "product" | "drafts" | "history"
+    let normScope = "norm";     // "norm" | "nonorm" | "all"
+    let normShortOnly = true;
     let activeAg = "";
-    let pickMode = "new";     // "new" | "active" | "all"
-    let viewMode = "focus";   // "focus" | "grid"
-    let cameFromGrid = false;
-    let starSet = new Set();
-    let starFilterOn = false;
+    let pickMode = "new";       // "new" | "active" | "all"
+    let starSet = new Set(), starFilterOn = false;
 
     let filteredDesigns = [];
-    let currentIdx = 0, currentAngle = 1, gridPage = 0;
+    let currentDesignIdx = 0, currentAngle = 1, gridPage = 0;
     const GRID_PAGE_SIZE = 24;
     const imgLoadedSet = new Set();
     let gridObserver = null;
+    let toastTimer = null;
 
     // ================= INIT & THEME =================
     (function init() {
       const th = localStorage.getItem("ms_theme") || "dark";
-      document.documentElement.setAttribute("data-theme", th);
-      document.getElementById("btnTheme").innerText = th === "dark" ? "☀️" : "🌙";
+      applyTheme(th);
       document.getElementById("inUser").value = localStorage.getItem("ms_user") || "Sravan";
       document.getElementById("inStore").value = localStorage.getItem("ms_store") || "MAI";
+      history.replaceState({ screen: "home" }, "", "#home");
     })();
+
+    function applyTheme(th) {
+      document.documentElement.setAttribute("data-theme", th);
+      const btn = document.getElementById("setThemeBtn");
+      if (btn) btn.innerText = th === "dark" ? "Switch to Light" : "Switch to Dark";
+    }
 
     function toggleTheme() {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("ms_theme", next);
-      document.getElementById("btnTheme").innerText = next === "dark" ? "☀️" : "🌙";
+      applyTheme(next);
     }
 
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.innerText = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    // ================= SPA NAVIGATION WITH ANDROID BACK SUPPORT =================
+    function navigate(screen, push = true) {
+      currentScreen = screen;
+      document.querySelectorAll(".view-screen").forEach(el => el.classList.remove("active"));
+      document.getElementById(`screen-${screen}`).classList.add("active");
+
+      const isProduct = screen === "product";
+      document.body.classList.toggle("in-product", isProduct);
+
+      // Update sidebar & mobile bottom nav highlights
+      ["home", "collection", "drafts", "history"].forEach(k => {
+        const sb = document.getElementById(`snav-${k}`);
+        const mb = document.getElementById(`mnav-${k}`);
+        const act = (screen === k) || (screen === "product" && k === "collection");
+        if (sb) sb.classList.toggle("active", act);
+        if (mb) mb.classList.toggle("active", act);
+      });
+
+      // Dynamic App Header
+      const backBtn = document.getElementById("hdrBackBtn");
+      const filterBtn = document.getElementById("hdrFilterBtn");
+      backBtn.style.display = (screen === "collection" && activeAg) || screen === "product" ? "inline-flex" : "none";
+      filterBtn.style.display = (screen === "home" || screen === "collection") ? "inline-flex" : "none";
+
+      if (screen === "home") {
+        document.getElementById("hdrTitle").innerText = "AG Norms";
+        document.getElementById("hdrSub").innerText = `${currentStore} • ${reportMeta.date || "Latest Report"}`;
+        renderNormsList();
+      } else if (screen === "collection") {
+        document.getElementById("hdrTitle").innerText = activeAg ? (normByAg.get(activeAg)?.cat || "AG Collection") : "All Designs";
+        document.getElementById("hdrSub").innerText = activeAg || "Full store suggestion pool";
+        renderCollectionGrid();
+      } else if (screen === "product") {
+        const g = filteredDesigns[currentDesignIdx];
+        document.getElementById("hdrTitle").innerText = g ? g.design : "Design";
+        document.getElementById("hdrSub").innerText = g ? (g.rows[0].ag || "") : "";
+        renderProductDetail();
+      } else if (screen === "drafts") {
+        document.getElementById("hdrTitle").innerText = "Drafts Bag";
+        document.getElementById("hdrSub").innerText = `${Object.keys(draftsMap).length} variants ready for export`;
+        renderDraftsScreen();
+      } else if (screen === "history") {
+        document.getElementById("hdrTitle").innerText = "Upload History";
+        document.getElementById("hdrSub").innerText = `${pendingUploadedBySku.size} pending reconciliation`;
+        renderHistoryScreen();
+      }
+
+      if (push) history.pushState({ screen, activeAg, currentDesignIdx }, "", `#${screen}`);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    window.addEventListener("popstate", e => {
+      if (document.getElementById("lbOverlay").classList.contains("active")) { closeLightbox(); return; }
+      if (document.getElementById("sheetBackdrop").classList.contains("active")) { closeAllSheets(); return; }
+      const st = e.state;
+      if (st && st.screen) {
+        if (st.activeAg !== undefined) activeAg = st.activeAg;
+        if (st.currentDesignIdx !== undefined) currentDesignIdx = st.currentDesignIdx;
+        navigate(st.screen, false);
+      } else {
+        navigate("home", false);
+      }
+    });
+
+    function goBack() {
+      if (currentScreen === "product") navigate("collection");
+      else if (currentScreen === "collection") { activeAg = ""; navigate("home"); }
+      else navigate("home");
+    }
+
+    function openAllBrowse() {
+      activeAg = "";
+      applyCollectionFilters();
+      navigate("collection");
+    }
+
+    function openActiveFilterSheet() {
+      if (currentScreen === "home") openSheet("normFilterSheet");
+      else if (currentScreen === "collection") openSheet("colFilterSheet");
+    }
+
+    // ================= SHEETS =================
+    function openSheet(id) {
+      closeAllSheets();
+      document.getElementById("sheetBackdrop").classList.add("active");
+      document.getElementById(id).classList.add("active");
+      document.documentElement.classList.add("no-scroll");
+      document.body.classList.add("no-scroll");
+    }
+    function closeAllSheets() {
+      document.getElementById("sheetBackdrop").classList.remove("active");
+      document.querySelectorAll(".sheet").forEach(s => s.classList.remove("active"));
+      document.documentElement.classList.remove("no-scroll");
+      document.body.classList.remove("no-scroll");
+    }
+
+    // ================= CRYPTO & LOGIN =================
     function b64ToBytes(b64) {
       const bin = atob(b64), out = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
-
     async function gunzipJson(ab) {
       return JSON.parse(await new Response(new Response(ab).body.pipeThrough(new DecompressionStream("gzip"))).text());
     }
 
-    // ================= LOGIN & HYDRATION =================
     async function doLogin() {
       const btq = document.getElementById("inStore").value.trim().toUpperCase();
       const pass = document.getElementById("inPass").value.trim();
       const user = document.getElementById("inUser").value.trim() || "Staff";
       const msg = document.getElementById("loginMsg"), btn = document.getElementById("btnLogin");
-      if (!btq || !pass) {
-        msg.className = "login-msg err"; msg.innerText = "Enter Store Code & Password."; msg.style.display = "block"; return;
-      }
-      btn.disabled = true; msg.className = "login-msg info"; msg.innerText = `Decrypting ${btq} & loading specs...`; msg.style.display = "block";
+      if (!btq || !pass) { msg.className = "login-msg err"; msg.innerText = "Enter Store Code and Password."; msg.style.display = "block"; return; }
+      btn.disabled = true; msg.className = "login-msg info"; msg.innerText = `Unlocking ${btq} workspace...`; msg.style.display = "block";
 
       try {
         const ts = Date.now();
@@ -886,9 +1181,16 @@
         loadStars();
         hydrateStoreData(storePayload);
         connectFirebase(btq);
-        document.getElementById("pillStore").innerText = `${btq} • ${user}`;
-        document.getElementById("pillDate").innerText = reportMeta.date || "Latest";
+
+        document.getElementById("sideStoreMeta").innerText = `${btq} • ${reportMeta.date || "Latest"}`;
+        document.getElementById("sideUser").innerText = user;
+        document.getElementById("sideAvatar").innerText = user[0].toUpperCase();
+        document.getElementById("setStoreLbl").innerText = `Store ${btq} (${reportMeta.region || ""})`;
+        document.getElementById("setUserLbl").innerText = `Signed in as ${user}`;
+        document.getElementById("setRatesLbl").innerText = `22K ${fmtINR(getRate("22 K"))}/g • Pt 950 ${fmtINR(getRate("Pt 950"))}/g`;
+
         document.getElementById("loginOverlay").style.display = "none";
+        navigate("home", false);
       } catch (e) {
         console.error(e);
         msg.className = "login-msg err";
@@ -926,16 +1228,16 @@
         allSkus[i] = obj; skuByCode.set(sku, obj);
         let arr = designAllSkus.get(des); if (!arr) { arr = []; designAllSkus.set(des, arr); } arr.push(obj);
       }
-      renderNormsTable(); applyPickerFilters();
+      applyCollectionFilters();
     }
 
     // ================= FIREBASE SYNC =================
     function connectFirebase(btq) {
-      db.ref(`ms_working/${btq}/drafts`).on("value", s => { draftsMap = s.val() || {}; onLiveDataChanged(); });
-      db.ref(`ms_working/${btq}/uploads`).on("value", s => { uploadsMap = s.val() || {}; rebuildPendingUploadsIndex(); onLiveDataChanged(); });
+      db.ref(`ms_working/${btq}/drafts`).on("value", s => { draftsMap = s.val() || {}; onLiveUpdate(); });
+      db.ref(`ms_working/${btq}/uploads`).on("value", s => { uploadsMap = s.val() || {}; rebuildPendingIndex(); onLiveUpdate(); });
     }
 
-    function rebuildPendingUploadsIndex() {
+    function rebuildPendingIndex() {
       pendingUploadedBySku.clear();
       Object.values(uploadsMap).forEach(b => {
         if (!b || !b.items) return;
@@ -948,50 +1250,20 @@
       });
     }
 
-    function onLiveDataChanged() {
-      const cnt = Object.keys(draftsMap).length;
-      document.getElementById("draftCountBadge").innerText = cnt;
-      document.getElementById("draftDrawerCnt").innerText = cnt;
-      document.getElementById("histPendingBadge").innerText = pendingUploadedBySku.size;
-      renderNormsTable(); updateActiveAgBanner();
-      if (activeTab === "picker") { viewMode === "grid" ? renderGridView() : renderFocusDesign(); }
-      if (activeTab === "history") renderHistoryTab();
-      if (document.getElementById("draftDrawer").classList.contains("active")) renderDraftDrawer();
-    }
+    function onLiveUpdate() {
+      const dCnt = Object.keys(draftsMap).length;
+      const pCnt = pendingUploadedBySku.size;
+      ["sBadgeDrafts", "mBadgeDrafts", "hdrBagCnt"].forEach(id => { document.getElementById(id).innerText = dCnt; });
+      ["sBadgeHist", "mBadgeHist"].forEach(id => { document.getElementById(id).innerText = pCnt; });
+      document.getElementById("mBadgeDrafts").style.display = dCnt > 0 ? "flex" : "none";
+      document.getElementById("mBadgeHist").style.display = pCnt > 0 ? "flex" : "none";
+      document.getElementById("hdrBagCnt").style.display = dCnt > 0 ? "flex" : "none";
 
-    // ================= RESET ALL (TESTING) =================
-    async function resetAllTestData() {
-      if (!currentStore) return;
-      if (!confirm(`RESET ALL TEST DATA for ${currentStore}?\n\nThis will delete all Live Drafts, Upload History, and ★ Shortlisted designs for ${currentStore}.`)) return;
-      await db.ref(`ms_working/${currentStore}`).remove();
-      starSet.clear(); starFilterOn = false; saveStars();
-      applyPickerFilters();
-      alert(`All test data for ${currentStore} has been cleared.`);
-    }
-
-    // ================= GRID SHORTLIST (★) =================
-    function loadStars() {
-      try { starSet = new Set(JSON.parse(localStorage.getItem(`ms_stars_${currentStore}`) || "[]")); }
-      catch (_) { starSet = new Set(); }
-      syncStarUI();
-    }
-    function saveStars() { localStorage.setItem(`ms_stars_${currentStore}`, JSON.stringify(Array.from(starSet))); syncStarUI(); }
-    function syncStarUI() {
-      document.getElementById("starCount").innerText = starSet.size;
-      document.getElementById("btnStarFilter").classList.toggle("star-on", starFilterOn);
-      document.getElementById("btnClearStars").style.display = starSet.size > 0 ? "inline-flex" : "none";
-    }
-    function toggleStar(des) {
-      if (starSet.has(des)) starSet.delete(des); else starSet.add(des);
-      saveStars();
-      if (starFilterOn) applyPickerFilters();
-      else { viewMode === "grid" ? renderGridView() : renderFocusDesign(); }
-    }
-    function toggleStarCurrent() { if (filteredDesigns.length) toggleStar(filteredDesigns[currentIdx].design); }
-    function toggleStarFilter() { starFilterOn = !starFilterOn; syncStarUI(); applyPickerFilters(); }
-    function clearShortlistStars() {
-      if (!starSet.size || !confirm("Clear all ★ shortlisted designs?")) return;
-      starSet.clear(); starFilterOn = false; saveStars(); applyPickerFilters();
+      if (currentScreen === "home") renderNormsList();
+      else if (currentScreen === "collection") { updateColAgProgress(); renderCollectionGrid(); }
+      else if (currentScreen === "product") renderProductDetail();
+      else if (currentScreen === "drafts") renderDraftsScreen();
+      else if (currentScreen === "history") renderHistoryScreen();
     }
 
     // ================= PRICING & IMAGES =================
@@ -1001,8 +1273,7 @@
       const m = k.match(/^(\d+(\.\d+)?)\s*K/);
       return m ? Math.round(b22 * (parseFloat(m[1]) / 22) * 100) / 100 : b22;
     }
-
-    function getLiveSpecAndPrice(s) {
+    function getLiveSpec(s) {
       const sp = masterSpecs[s.sku];
       if (!sp) return { karat: "-", gwt: s.wt, nwt: 0, swt: 0, mcTxt: "-", total: s.val };
       const karat = masterKarat[sp[0]] || "-", gwt = sp[1], nwt = sp[2], swt = sp[3], schg = sp[5], mcVal = sp[6], mcType = sp[7];
@@ -1015,8 +1286,7 @@
       else { mc = mcVal; mcTxt = `₹${Math.round(mcVal)}`; }
       return { karat, gwt, nwt, swt, mcTxt, total: (gold + schg + mc) * (1 + gst / 100) };
     }
-
-    function getDesignImgUrl(des, angle = 1) {
+    function getImgUrl(des, angle = 1) {
       const info = masterImgMap[des];
       if (info && info[0] && info[1] > 0) return `${TANISHQ_CDN}${info[0]}_${Math.max(1, Math.min(angle, info[1]))}.jpg`;
       return `${JEWBRIDGE_BASE}${des}.jpg`;
@@ -1024,35 +1294,56 @@
     function fmtINR(n) { return "₹" + Math.round(n || 0).toLocaleString("en-IN"); }
     function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-    // ================= TABS =================
-    function switchTab(tab) {
-      activeTab = tab;
-      ["norms", "picker", "history"].forEach(t => {
-        const cap = t[0].toUpperCase() + t.slice(1);
-        document.getElementById(`pane${cap}`).classList.toggle("active", t === tab);
-        document.getElementById(`tabBtn${cap}`).classList.toggle("active", t === tab);
-      });
-      document.getElementById("bottomNav").classList.toggle("show", tab === "picker");
-      if (tab === "picker") { viewMode === "grid" ? renderGridView() : renderFocusDesign(); }
-      else if (tab === "history") renderHistoryTab();
+    // ================= SHORTLIST (★) =================
+    function loadStars() {
+      try { starSet = new Set(JSON.parse(localStorage.getItem(`ms_stars_${currentStore}`) || "[]")); }
+      catch (_) { starSet = new Set(); }
+      syncStarChips();
     }
+    function saveStars() { localStorage.setItem(`ms_stars_${currentStore}`, JSON.stringify(Array.from(starSet))); syncStarChips(); }
+    function syncStarChips() {
+      document.getElementById("starCount").innerText = starSet.size;
+      document.getElementById("chStarFilter").classList.toggle("star-active", starFilterOn);
+      document.getElementById("chClearStars").style.display = starSet.size > 0 ? "inline-flex" : "none";
+    }
+    function toggleStar(des) {
+      if (starSet.has(des)) { starSet.delete(des); showToast(`Removed ${des} from shortlist`); }
+      else { starSet.add(des); showToast(`Shortlisted ${des}`); }
+      saveStars();
+      if (starFilterOn) applyCollectionFilters();
+      else if (currentScreen === "collection") renderCollectionGrid();
+      else if (currentScreen === "product") renderProductDetail();
+    }
+    function toggleStarCurrent() { if (filteredDesigns[currentDesignIdx]) toggleStar(filteredDesigns[currentDesignIdx].design); }
+    function toggleStarFilter() { starFilterOn = !starFilterOn; syncStarChips(); applyCollectionFilters(); }
+    function clearStars() { starSet.clear(); starFilterOn = false; saveStars(); applyCollectionFilters(); showToast("Shortlist cleared"); }
 
-    // ================= TAB 1: AG NORMS =================
+    // ================= SCREEN 1: HOME (AG NORMS) =================
     function setNormScope(sc) {
       normScope = sc;
-      document.getElementById("nsNorm").classList.toggle("active", sc === "norm");
-      document.getElementById("nsNoNorm").classList.toggle("active", sc === "nonorm");
-      document.getElementById("nsAll").classList.toggle("active", sc === "all");
-      if (sc === "nonorm") document.getElementById("normShortOnly").checked = false;
-      renderNormsTable();
+      document.getElementById("chScopeNorm").classList.toggle("active", sc === "norm");
+      document.getElementById("chScopeNoNorm").classList.toggle("active", sc === "nonorm");
+      document.getElementById("chScopeAll").classList.toggle("active", sc === "all");
+      if (sc === "nonorm") { normShortOnly = false; document.getElementById("chShortOnly").classList.remove("active"); }
+      renderNormsList();
+    }
+    function toggleShortageOnly() {
+      normShortOnly = !normShortOnly;
+      document.getElementById("chShortOnly").classList.toggle("active", normShortOnly);
+      renderNormsList();
+    }
+    function resetNormFilters() {
+      document.getElementById("normCat").value = "";
+      document.getElementById("normCluster").value = "";
+      document.getElementById("normClass").value = "";
+      renderNormsList();
     }
 
-    function renderNormsTable() {
+    function renderNormsList() {
       const q = document.getElementById("normSearch").value.trim().toLowerCase();
       const cat = document.getElementById("normCat").value;
       const cl = document.getElementById("normCluster").value;
       const cls = document.getElementById("normClass").value;
-      const shortOnly = document.getElementById("normShortOnly").checked;
 
       const draftByAg = {}, pendByAg = {};
       Object.values(draftsMap).forEach(d => { draftByAg[d.ag] = (draftByAg[d.ag] || 0) + 1; });
@@ -1069,7 +1360,7 @@
       const list = storeNorms.filter(n => {
         if (normScope === "norm" && n.bnQty <= 0) return false;
         if (normScope === "nonorm" && n.bnQty > 0) return false;
-        if (shortOnly && n.short <= 0) return false;
+        if (normShortOnly && n.short <= 0) return false;
         if (cat && n.cat !== cat) return false;
         if (cl && n.cl !== cl) return false;
         if (cls && n.cls !== cls) return false;
@@ -1077,82 +1368,64 @@
         return true;
       }).sort((a, b) => (b.short - a.short) || (b.bnQty - a.bnQty) || a.ag.localeCompare(b.ag));
 
-      document.getElementById("normsBody").innerHTML = list.map(n => {
+      const wrap = document.getElementById("agList");
+      if (!list.length) {
+        wrap.innerHTML = `<div style="text-align:center; padding:48px 20px; color:var(--muted); background:var(--surface); border-radius:16px;">No matching AGs found.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(n => {
         const pk = draftByAg[n.ag] || 0, pd = pendByAg[n.ag] || 0;
         const unit = n.cl === "PLAIN" ? "kg" : "L";
-        const alnCls = n.bnQty === 0 ? "b-muted" : (n.alnPct >= 90 ? "b-ok" : (n.alnPct >= 65 ? "b-warn" : "b-short"));
+        const alnColor = n.bnQty === 0 ? "var(--muted)" : (n.alnPct >= 90 ? "var(--ok)" : (n.alnPct >= 65 ? "var(--warn)" : "var(--err)"));
         const safeAg = n.ag.replace(/'/g, "\\'");
-        return `<tr onclick="openAgInPicker('${safeAg}')">
-          <td class="ag-name">${esc(n.ag)}</td>
-          <td>${esc(n.cat || "-")}</td>
-          <td><span class="badge b-muted">${esc(n.cl || "-")}</span></td>
-          <td style="text-align:right;"><b>${n.bnQty}</b></td>
-          <td style="text-align:right;">${n.bnWt} ${unit}</td>
-          <td style="text-align:right;"><span class="badge ${alnCls}">${n.alnPct}%</span></td>
-          <td style="text-align:right;"><b>${n.actMs}</b></td>
-          <td style="text-align:right;"><span class="badge ${n.short > 0 ? "b-short" : "b-ok"}">${n.short}</span></td>
-          <td style="text-align:right;">${pk > 0 ? `<span class="badge b-ok">${pk}</span>` : "-"}</td>
-          <td style="text-align:right;">${pd > 0 ? `<span class="badge b-warn">${pd}</span>` : "-"}</td>
-          <td><button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); openAgInPicker('${safeAg}')">Work →</button></td>
-        </tr>`;
-      }).join("") || `<tr><td colspan="11" style="text-align:center; padding:34px; color:var(--muted);">No matching AGs found.</td></tr>`;
+        return `
+          <div class="ag-card" onclick="openAgCollection('${safeAg}')">
+            <div style="min-width:0;">
+              <div class="ag-card-title">${esc(n.ag)}</div>
+              <div class="ag-card-meta">
+                <span>${esc(n.cat || "-")}</span><span>•</span><span>${esc(n.cl || "-")}</span>
+                ${pk > 0 ? `<span class="pill-tag t-ok">${pk} picked</span>` : ""}
+                ${pd > 0 ? `<span class="pill-tag t-warn">${pd} pending</span>` : ""}
+              </div>
+            </div>
+            <div class="ag-metrics">
+              <div class="ag-m"><span class="ag-m-lbl">Norm</span><span class="ag-m-val">${n.bnQty} <span style="font-size:0.72rem; color:var(--muted); font-weight:500;">(${n.bnWt}${unit})</span></span></div>
+              <div class="ag-m"><span class="ag-m-lbl">Align %</span><span class="ag-m-val" style="color:${alnColor};">${n.alnPct}%</span></div>
+              <div class="ag-m"><span class="ag-m-lbl">Active MS</span><span class="ag-m-val">${n.actMs}</span></div>
+              <div class="ag-m"><span class="ag-m-lbl">Shortage</span><span class="ag-m-val" style="color:${n.short > 0 ? "var(--err)" : "var(--ok)"};">${n.short}</span></div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+          </div>`;
+      }).join("");
     }
 
-    function openAgInPicker(ag) {
+    function openAgCollection(ag) {
       activeAg = ag;
       pickMode = "new";
-      syncModePills();
-      updateActiveAgBanner();
-      applyPickerFilters();
-      switchTab("picker");
-      window.scrollTo({ top: 0, behavior: "instant" });
+      syncPickModeChips();
+      applyCollectionFilters();
+      navigate("collection");
     }
 
-    function clearActiveAg() { activeAg = ""; updateActiveAgBanner(); applyPickerFilters(); }
-
-    function updateActiveAgBanner() {
-      const ban = document.getElementById("agBanner");
-      if (!activeAg) { ban.classList.remove("show"); return; }
-      const n = normByAg.get(activeAg);
-      ban.classList.add("show");
-      document.getElementById("agBannerTitle").innerText = activeAg;
-      let pk = 0, pd = 0;
-      Object.values(draftsMap).forEach(d => { if (d.ag === activeAg && !["IN-Active", "Blocklist"].includes(d.reqStatus)) pk++; });
-      pendingUploadedBySku.forEach((_, sku) => { const s = skuByCode.get(sku); if (s && s.ag === activeAg) pd++; });
-      const tgt = n ? n.short : 0, rem = Math.max(0, tgt - pk - pd);
-      const pct = tgt > 0 ? Math.min(100, Math.round(((pk + pd) / tgt) * 100)) : 100;
-      document.getElementById("agBannerSub").innerText = n
-        ? `${n.cat} • ${n.cl} • Norm: ${n.bnQty} | Align: ${n.alnPct}% | Active MS: ${n.actMs} | Pending: ${pd} | Remaining: ${rem}`
-        : `Picked: ${pk}`;
-      document.getElementById("agProgFill").style.width = `${pct}%`;
-      document.getElementById("agProgText").innerText = `Picked ${pk} / ${tgt} Shortage`;
+    // ================= SCREEN 2: COLLECTION (PHOTO GRID) =================
+    function setPickMode(m) { pickMode = m; syncPickModeChips(); applyCollectionFilters(); }
+    function syncPickModeChips() {
+      document.getElementById("chModeNew").classList.toggle("active", pickMode === "new");
+      document.getElementById("chModeActive").classList.toggle("active", pickMode === "active");
+      document.getElementById("chModeAll").classList.toggle("active", pickMode === "all");
     }
 
-    // ================= TAB 2: VISUAL PICKER =================
-    function setPickMode(m) { pickMode = m; syncModePills(); applyPickerFilters(); }
-    function syncModePills() { ["New", "Active", "All"].forEach(k => document.getElementById(`m${k}`).classList.toggle("active", pickMode === k.toLowerCase())); }
+    let cTimer;
+    function debounceColFilter() { clearTimeout(cTimer); cTimer = setTimeout(applyCollectionFilters, 180); }
 
-    function setViewMode(m) {
-      viewMode = m; if (m === "grid") cameFromGrid = false;
-      document.getElementById("vFocus").classList.toggle("active", m === "focus");
-      document.getElementById("vGrid").classList.toggle("active", m === "grid");
-      document.getElementById("focusStage").style.display = m === "focus" ? "flex" : "none";
-      document.getElementById("gridStage").classList.toggle("active", m === "grid");
-      document.getElementById("btnBackGrid").style.display = (m === "focus" && cameFromGrid) ? "inline-flex" : "none";
-      if (m === "grid") { gridPage = Math.floor(currentIdx / GRID_PAGE_SIZE); renderGridView(); }
-      else renderFocusDesign();
-    }
+    function applyCollectionFilters() {
+      const q = document.getElementById("colSearch").value.trim().toLowerCase();
+      const hideExcl = document.getElementById("colHideExcl").checked;
+      const sortMode = document.getElementById("colSort").value;
 
-    let pTimer;
-    function debouncePickFilter() { clearTimeout(pTimer); pTimer = setTimeout(applyPickerFilters, 180); }
-
-    function applyPickerFilters() {
-      const q = document.getElementById("pickSearch").value.trim().toLowerCase();
-      const hideExcl = document.getElementById("hideExcl").checked;
-      const sortMode = document.getElementById("pickSort").value;
       const dMap = new Map();
       let skuCnt = 0;
-
       for (let i = 0; i < allSkus.length; i++) {
         const s = allSkus[i];
         if (activeAg && s.ag !== activeAg) continue;
@@ -1185,55 +1458,81 @@
       else if (sortMode === "wt_asc") filteredDesigns.sort((a, b) => a.minWt - b.minWt);
       else if (sortMode === "wt_desc") filteredDesigns.sort((a, b) => b.maxWt - a.maxWt);
 
-      document.getElementById("pickDesignsCnt").innerText = filteredDesigns.length.toLocaleString("en-IN");
-      document.getElementById("pickSkusCnt").innerText = skuCnt.toLocaleString("en-IN");
-      currentIdx = 0; currentAngle = 1; gridPage = 0;
-      viewMode === "grid" ? renderGridView() : renderFocusDesign();
+      document.getElementById("colDesignCnt").innerText = filteredDesigns.length.toLocaleString("en-IN");
+      document.getElementById("colSkuCnt").innerText = skuCnt.toLocaleString("en-IN");
+      gridPage = 0; currentDesignIdx = 0;
+      updateColAgProgress();
+      if (currentScreen === "collection") renderCollectionGrid();
     }
 
-    function renderGridView() {
-      const stage = document.getElementById("gridStage");
-      const totalPages = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
-      if (gridPage >= totalPages) gridPage = totalPages - 1;
-      document.getElementById("navUnit").innerText = "Page";
-      document.getElementById("jumpInp").value = filteredDesigns.length ? (gridPage + 1) : 0;
-      document.getElementById("navTotal").innerText = filteredDesigns.length ? totalPages : 0;
-      document.getElementById("btnPrev").disabled = gridPage === 0;
-      document.getElementById("btnNext").disabled = gridPage >= totalPages - 1;
+    function updateColAgProgress() {
+      const strip = document.getElementById("colAgStrip");
+      if (!activeAg) { strip.style.display = "none"; return; }
+      const n = normByAg.get(activeAg);
+      strip.style.display = "flex";
+      document.getElementById("colAgName").innerText = activeAg;
+      let pk = 0, pd = 0;
+      Object.values(draftsMap).forEach(d => { if (d.ag === activeAg && !["IN-Active", "Blocklist"].includes(d.reqStatus)) pk++; });
+      pendingUploadedBySku.forEach((_, sku) => { const s = skuByCode.get(sku); if (s && s.ag === activeAg) pd++; });
+      const tgt = n ? n.short : 0, rem = Math.max(0, tgt - pk - pd);
+      const pct = tgt > 0 ? Math.min(100, Math.round(((pk + pd) / tgt) * 100)) : 100;
+      document.getElementById("colAgMeta").innerText = n
+        ? `Norm ${n.bnQty} • Align ${n.alnPct}% • Active MS ${n.actMs} • Remaining ${rem}`
+        : `${pk} picked`;
+      document.getElementById("colAgProgTxt").innerText = `${pk} / ${tgt} Picked`;
+      document.getElementById("colAgProgBar").style.width = `${pct}%`;
+    }
+
+    function renderCollectionGrid() {
+      const grid = document.getElementById("productGrid");
+      const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
+      if (gridPage >= tp) gridPage = tp - 1;
+      document.getElementById("pgCur").innerText = filteredDesigns.length ? (gridPage + 1) : 0;
+      document.getElementById("pgTot").innerText = filteredDesigns.length ? tp : 0;
+      document.getElementById("pgPrev").disabled = gridPage === 0;
+      document.getElementById("pgNext").disabled = gridPage >= tp - 1;
+      document.getElementById("colPager").style.display = filteredDesigns.length > GRID_PAGE_SIZE ? "flex" : "none";
 
       if (!filteredDesigns.length) {
-        stage.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px; color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:12px;">No designs match current filter.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:54px 20px; color:var(--muted); background:var(--surface); border-radius:16px;">No designs match this view.</div>`;
         return;
       }
 
       const start = gridPage * GRID_PAGE_SIZE, slice = filteredDesigns.slice(start, start + GRID_PAGE_SIZE);
-      stage.innerHTML = slice.map((g, off) => {
+      grid.innerHTML = slice.map((g, off) => {
         const idx = start + off, r0 = g.rows[0];
         const isStar = starSet.has(g.design);
         const anyPk = g.rows.some(r => !!draftsMap[r.sku]);
         const anyUp = g.rows.some(r => pendingUploadedBySku.has(r.sku));
-        const url = getDesignImgUrl(g.design, 1), cached = imgLoadedSet.has(url);
+        const sp = getLiveSpec(r0);
+        const url = getImgUrl(g.design, 1), cached = imgLoadedSet.has(url);
         const wtStr = Math.abs(g.maxWt - g.minWt) < 0.01 ? `${g.minWt.toFixed(2)}g` : `${g.minWt.toFixed(2)}–${g.maxWt.toFixed(2)}g`;
 
-        return `<div class="grid-card ${anyPk ? "has-pick" : (isStar ? "is-star" : "")}" onclick="openGridCard(${idx})">
-          <div class="grid-img-wrap">
-            <div class="grid-tag-tl">
-              ${anyPk ? `<span class="badge b-ok">✓ Picked</span>` : ""}
-              ${anyUp ? `<span class="badge b-warn">⏳ Up</span>` : ""}
-              ${r0.skuType ? `<span class="badge b-info">${esc(r0.skuType)}</span>` : ""}
+        return `
+          <article class="p-card ${anyPk ? "is-picked" : (isStar ? "is-star" : "")}" onclick="openProductDetail(${idx})">
+            <div class="p-img-box">
+              <div class="p-badges-tl">
+                ${anyPk ? `<span class="pill-tag t-ok">Picked</span>` : ""}
+                ${anyUp ? `<span class="pill-tag t-warn">Uploaded</span>` : ""}
+                ${r0.skuType ? `<span class="pill-tag t-info">${esc(r0.skuType)}</span>` : ""}
+              </div>
+              <button type="button" class="p-star-btn ${isStar ? "active" : ""}" onclick="event.stopPropagation(); toggleStar('${g.design}')" title="Shortlist design">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="${isStar ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+              ${cached ? "" : `<div class="p-skel"></div>`}
+              <img data-gidx="${idx}" decoding="async" ${cached ? `src="${url}" class="loaded"` : ""}>
             </div>
-            <button type="button" class="star-btn ${isStar ? "active" : ""}" onclick="event.stopPropagation(); toggleStar('${g.design}')" title="${isStar ? "Remove from Shortlist" : "Shortlist Design for Variant Review"}">${isStar ? "★" : "☆"}</button>
-            <div class="grid-ph" style="${cached ? "display:none;" : ""}">Loading...</div>
-            <img data-gidx="${idx}" decoding="async" ${cached ? `src="${url}" class="loaded"` : ""}>
-          </div>
-          <div class="grid-body">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="grid-code">${g.design}</span>
-              <span style="font-size:0.76rem; font-weight:700; color:var(--accent);">${wtStr}</span>
+            <div class="p-info">
+              <div class="p-code-row">
+                <span class="p-code">${g.design}</span>
+                <span class="p-price">${fmtINR(sp.total)}</span>
+              </div>
+              <div class="p-sub">
+                <span>${wtStr} • ${g.rows.length} var${g.rows.length > 1 ? "s" : ""}</span>
+                <span>Nat ${g.maxNat > 0 ? g.maxNat : 0}</span>
+              </div>
             </div>
-            <div style="font-size:0.72rem; color:var(--muted);">Nat: <b>${g.maxNat || 0}</b> • Reg: ${g.maxReg || 0} • ${g.rows.length} var${g.rows.length > 1 ? "s" : ""}</div>
-          </div>
-        </div>`;
+          </article>`;
       }).join("");
 
       if (gridObserver) gridObserver.disconnect();
@@ -1241,132 +1540,169 @@
         if (!en.isIntersecting) return;
         const img = en.target; gridObserver.unobserve(img);
         const g = filteredDesigns[Number(img.dataset.gidx)]; if (!g) return;
-        const ph = img.previousElementSibling, u1 = getDesignImgUrl(g.design, 1), fb = `${JEWBRIDGE_BASE}${g.design}.jpg`;
-        img.onload = () => { imgLoadedSet.add(img.src); img.classList.add("loaded"); if (ph) ph.style.display = "none"; };
-        img.onerror = () => { if (img.src !== fb) img.src = fb; else if (ph) ph.innerText = "No Img"; };
+        const sk = img.previousElementSibling;
+        const u1 = getImgUrl(g.design, 1), fb = `${JEWBRIDGE_BASE}${g.design}.jpg`;
+        img.onload = () => { imgLoadedSet.add(img.src); img.classList.add("loaded"); if (sk && sk.classList.contains("p-skel")) sk.remove(); };
+        img.onerror = () => { if (img.src !== fb) img.src = fb; else if (sk && sk.classList.contains("p-skel")) sk.remove(); };
         img.src = u1;
-      }), { rootMargin: "260px" });
-      stage.querySelectorAll("img[data-gidx]").forEach(im => { if (!im.classList.contains("loaded")) gridObserver.observe(im); });
+      }), { rootMargin: "300px" });
+      grid.querySelectorAll("img[data-gidx]").forEach(im => { if (!im.classList.contains("loaded")) gridObserver.observe(im); });
     }
 
-    function openGridCard(idx) {
-      currentIdx = idx; currentAngle = 1; cameFromGrid = true;
-      setViewMode("focus");
-      window.scrollTo({ top: 0, behavior: "instant" });
+    function stepGridPage(dir) {
+      const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
+      if (gridPage + dir >= 0 && gridPage + dir < tp) { gridPage += dir; renderCollectionGrid(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     }
 
-    function setSalesRow(rowId, valId, val) {
-      const el = document.getElementById(valId), row = document.getElementById(rowId);
-      el.innerText = val;
-      row.classList.toggle("dim", val === "-" || val === "0");
+    // ================= SCREEN 3: DEDICATED PRODUCT DETAIL PAGE =================
+    function openProductDetail(idx) {
+      currentDesignIdx = idx;
+      currentAngle = 1;
+      navigate("product");
     }
 
-    function renderFocusDesign() {
-      document.getElementById("navUnit").innerText = "Design";
-      document.getElementById("navTotal").innerText = filteredDesigns.length.toLocaleString("en-IN");
-      document.getElementById("jumpInp").value = filteredDesigns.length ? (currentIdx + 1) : 0;
-      document.getElementById("btnPrev").disabled = currentIdx === 0;
-      document.getElementById("btnNext").disabled = currentIdx >= filteredDesigns.length - 1;
-      document.getElementById("btnBackGrid").style.display = (viewMode === "focus" && cameFromGrid) ? "inline-flex" : "none";
-
-      if (!filteredDesigns.length) {
-        document.getElementById("dispDesign").innerText = "No Designs Found";
-        document.getElementById("dispAg").innerText = starFilterOn ? "No designs in ★ Shortlist match this filter." : "Adjust AG or filter mode.";
-        document.getElementById("trayBody").innerHTML = "";
-        return;
+    function stepProduct(dir) {
+      const next = currentDesignIdx + dir;
+      if (next >= 0 && next < filteredDesigns.length) {
+        currentDesignIdx = next;
+        currentAngle = 1;
+        const g = filteredDesigns[currentDesignIdx];
+        document.getElementById("hdrTitle").innerText = g.design;
+        document.getElementById("hdrSub").innerText = g.rows[0].ag || "";
+        renderProductDetail();
+        window.scrollTo({ top: 0, behavior: "instant" });
       }
+    }
 
-      const g = filteredDesigns[currentIdx], r0 = g.rows[0];
-      document.getElementById("dispDesign").innerText = g.design;
-      document.getElementById("dispAg").innerText = r0.ag || "-";
+    function setInsightRow(rowId, valId, val) {
+      document.getElementById(valId).innerText = val;
+      document.getElementById(rowId).classList.toggle("dim", val === "-" || val === "0");
+    }
+
+    function renderProductDetail() {
+      if (!filteredDesigns.length || !filteredDesigns[currentDesignIdx]) return;
+      const g = filteredDesigns[currentDesignIdx], r0 = g.rows[0];
+
+      document.getElementById("pdpCode").innerText = g.design;
+      document.getElementById("pdpAg").innerText = r0.ag || "-";
+      document.getElementById("pdpTypeTag").innerText = r0.skuType || "Standard";
+      document.getElementById("pdpCounter").innerText = `${currentDesignIdx + 1} of ${filteredDesigns.length}`;
+      document.getElementById("pdpPrevBtn").disabled = currentDesignIdx === 0;
+      document.getElementById("pdpNextBtn").disabled = currentDesignIdx >= filteredDesigns.length - 1;
 
       const isStar = starSet.has(g.design);
-      const stBtn = document.getElementById("btnFocusStar");
+      const stBtn = document.getElementById("pdpStarBtn");
       stBtn.classList.toggle("btn-star-on", isStar);
-      stBtn.innerText = isStar ? "★ Shortlisted" : "☆ Shortlist";
+      document.getElementById("pdpStarLbl").innerText = isStar ? "Shortlisted" : "Shortlist";
 
       const pkCnt = g.rows.filter(r => !!draftsMap[r.sku]).length;
       const upCnt = g.rows.filter(r => pendingUploadedBySku.has(r.sku)).length;
       const visSet = new Set(g.rows.map(r => r.sku));
       const othCnt = (designAllSkus.get(g.design) || []).filter(r => !visSet.has(r.sku) && !!draftsMap[r.sku]).length;
 
-      const bPk = document.getElementById("badgePicked"), bUp = document.getElementById("badgeUploaded"), bOth = document.getElementById("badgeOtherAg");
-      bPk.style.display = pkCnt ? "inline-flex" : "none"; bPk.innerText = `✓ ${pkCnt}/${g.rows.length} Picked`;
-      bUp.style.display = upCnt ? "inline-flex" : "none"; bUp.innerText = `⏳ Uploaded (${upCnt})`;
-      bOth.style.display = othCnt ? "inline-flex" : "none"; bOth.innerText = `⚠ Picked in Other AG (${othCnt})`;
+      const pTag = document.getElementById("pdpPickedTag");
+      pTag.style.display = pkCnt ? "inline-flex" : "none"; pTag.innerText = `${pkCnt} Picked`;
+      const uTag = document.getElementById("pdpUploadedTag");
+      uTag.style.display = upCnt ? "inline-flex" : "none"; uTag.innerText = `${upCnt} Uploaded`;
+      const oTag = document.getElementById("pdpOtherAgTag");
+      oTag.style.display = othCnt ? "inline-flex" : "none"; oTag.innerText = `${othCnt} in Other AG`;
 
-      // Vertical Sales inside Top Info Box
-      const mx = p => { const vs = g.rows.map(r => r[p]).filter(v => v !== null && v !== undefined); return vs.length ? Math.max(...vs).toLocaleString("en-IN") : "-"; };
-      setSalesRow("rowBtq", "sBtq", mx("btq"));
-      setSalesRow("rowClus", "sClus", mx("clus"));
-      setSalesRow("rowReg", "sReg", mx("reg"));
-      setSalesRow("rowUni", "sUni", mx("uni"));
-      setSalesRow("rowNat", "sNat", mx("nat"));
-
-      // Horizontal Specs Strip inside Top Info Box
       const refSku = g.rows.find(r => !!draftsMap[r.sku]) || r0;
-      const sp = getLiveSpecAndPrice(refSku);
-      document.getElementById("cKarat").innerText = sp.karat;
-      document.getElementById("cWt").innerText = sp.nwt > 0 ? `${sp.gwt.toFixed(2)}/${sp.nwt.toFixed(2)}g` : `${sp.gwt.toFixed(2)}g`;
-      document.getElementById("cSwt").innerText = sp.swt > 0 ? `${sp.swt.toFixed(3)}g` : "Plain";
-      document.getElementById("cMc").innerText = sp.mcTxt;
-      const thParts = [r0.skuType, r0.hbt ? `HBT ${r0.hbt}` : ""].filter(Boolean);
-      document.getElementById("cTypeHbt").innerText = thParts.length ? thParts.join(" • ") : "-";
-      document.getElementById("cPrice").innerText = fmtINR(sp.total);
+      const sp = getLiveSpec(refSku);
+      document.getElementById("pdpPrice").innerText = fmtINR(sp.total);
+      document.getElementById("pdpPriceMeta").innerText = `${sp.karat} • ${sp.gwt.toFixed(3)}g Gross • Incl. GST`;
 
-      // Variants Table right below Top Info Box
-      document.getElementById("trayCnt").innerText = g.rows.length;
-      document.getElementById("trayPickedInfo").innerText = pkCnt ? `${pkCnt} picked` : "";
-      document.getElementById("trayBody").innerHTML = g.rows.map((r, i) => {
-        const dr = draftsMap[r.sku], up = pendingUploadedBySku.get(r.sku);
-        const cls = dr ? "row-picked" : (up ? "row-uploaded" : "");
-        const opts = ["MTAR", "R-NPI", "S-NPI", "IN-Active", "Blocklist"].map(t => `<option value="${t}" ${dr && dr.reqStatus === t ? "selected" : ""}>${t}</option>`).join("");
-        return `<tr class="${cls}" onclick="togglePickSku('${r.sku}')">
-          <td onclick="event.stopPropagation()">${i < 9 ? `<span class="key-num">${i + 1}</span>` : ""}<input type="checkbox" style="accent-color:var(--ok); cursor:pointer; width:16px; height:16px; vertical-align:middle;" ${dr ? "checked" : ""} onchange="togglePickSku('${r.sku}')"></td>
-          <td style="font-family:monospace; font-weight:700; color:var(--accent);">${r.sku}${up ? ` <span class="badge b-warn" style="font-size:0.6rem;">⏳ ${up.reqStatus}</span>` : ""}</td>
-          <td>${r.size || "-"}</td>
-          <td>${r.find || "-"}</td>
-          <td>${r.prol || "-"}</td>
-          <td style="text-align:right;"><b>${r.wt.toFixed(3)}</b></td>
-          <td>${r.msStatus ? `<span class="badge b-muted">${esc(r.msStatus)}</span>` : "-"}</td>
-          <td onclick="event.stopPropagation()">${dr ? `<select class="mini-sel" onchange="updateDraftField('${r.sku}','reqStatus',this.value)">${opts}</select>` : "-"}</td>
-          <td onclick="event.stopPropagation()">${dr ? `<input type="number" min="1" max="10" class="mini-qty" value="${dr.qty || 1}" onchange="updateDraftField('${r.sku}','qty',Math.max(1,parseInt(this.value,10)||1))">` : "-"}</td>
-          <td onclick="event.stopPropagation()">${dr ? `<input type="text" class="mini-rem" placeholder="Remark..." value="${esc(dr.remark || "")}" onchange="updateDraftField('${r.sku}','remark',this.value)">` : "-"}</td>
-        </tr>`;
+      // Vertical Sales Card
+      const mx = p => { const vs = g.rows.map(r => r[p]).filter(v => v !== null && v !== undefined); return vs.length ? Math.max(...vs).toLocaleString("en-IN") : "-"; };
+      setInsightRow("rBtq", "vBtq", mx("btq"));
+      setInsightRow("rClus", "vClus", mx("clus"));
+      setInsightRow("rReg", "vReg", mx("reg"));
+      setInsightRow("rUni", "vUni", mx("uni"));
+      setInsightRow("rNat", "vNat", mx("nat"));
+      document.getElementById("pdpHbt").innerText = r0.hbt ? `HBT ${r0.hbt}` : "-";
+
+      // Specs Card
+      document.getElementById("pdpKaratTop").innerText = sp.karat;
+      document.getElementById("vGwt").innerText = `${sp.gwt.toFixed(3)} g`;
+      document.getElementById("vNwt").innerText = sp.nwt > 0 ? `${sp.nwt.toFixed(3)} g` : "-";
+      document.getElementById("vSwt").innerText = sp.swt > 0 ? `${sp.swt.toFixed(3)} g` : "Plain";
+      document.getElementById("vMc").innerText = sp.mcTxt;
+      document.getElementById("vComp").innerText = r0.comp || "-";
+
+      // Interactive Variant Cards (No Excel table!)
+      document.getElementById("pdpVarCnt").innerText = g.rows.length;
+      document.getElementById("pdpPickedSummary").innerText = pkCnt ? `${pkCnt} selected` : "";
+      document.getElementById("pdpVariantGrid").innerHTML = g.rows.map((r, i) => {
+        const dr = draftsMap[r.sku], up = pendingUploadedBySku.get(r.sku), vsp = getLiveSpec(r);
+        const cls = dr ? "picked" : (up ? "uploaded" : "");
+        const metaParts = [
+          r.size ? `Size ${r.size}` : null,
+          r.find ? `Find ${r.find}` : null,
+          r.prol ? `Prolif ${r.prol}` : null,
+          r.msStatus ? `Current: ${r.msStatus}` : "New to MS"
+        ].filter(Boolean).join(" • ");
+
+        const tagOpts = ["MTAR", "R-NPI", "S-NPI", "IN-Active", "Blocklist"].map(t =>
+          `<option value="${t}" ${dr && dr.reqStatus === t ? "selected" : ""}>${t}</option>`
+        ).join("");
+
+        return `
+          <div class="var-card ${cls}" onclick="togglePickSku('${r.sku}')">
+            <div class="var-card-top">
+              <div class="var-left">
+                <div class="var-check">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div>
+                  <div class="var-sku">${r.sku} ${up ? `<span class="pill-tag t-warn" style="margin-left:6px;">Uploaded: ${up.reqStatus}</span>` : ""}</div>
+                  <div class="var-specs-inline">${metaParts}</div>
+                </div>
+              </div>
+              <div class="var-right">
+                <div class="var-wt">${r.wt.toFixed(3)} g</div>
+                <div style="font-size:0.75rem; color:var(--accent); font-weight:600;">${fmtINR(vsp.total)}</div>
+              </div>
+            </div>
+            ${dr ? `
+              <div class="var-controls" onclick="event.stopPropagation()">
+                <select class="ctrl-select" onchange="updateDraftField('${r.sku}','reqStatus',this.value)">${tagOpts}</select>
+                <input type="number" min="1" max="10" class="ctrl-qty" value="${dr.qty || 1}" title="Buffer Qty" onchange="updateDraftField('${r.sku}','qty',Math.max(1,parseInt(this.value,10)||1))">
+                <input type="text" class="ctrl-rem" placeholder="Add remark..." value="${esc(dr.remark || "")}" onchange="updateDraftField('${r.sku}','remark',this.value)">
+              </div>` : ""}
+          </div>`;
       }).join("");
 
-      loadFocusImage(g.design, currentAngle);
-      renderAngleStrip(g.design);
-      const nextG = filteredDesigns[currentIdx + 1];
-      if (nextG) { const im = new Image(); im.src = getDesignImgUrl(nextG.design, 1); }
+      loadPdpImage(g.design, currentAngle);
+      renderPdpThumbs(g.design);
+      const nextG = filteredDesigns[currentDesignIdx + 1];
+      if (nextG) { const im = new Image(); im.src = getImgUrl(nextG.design, 1); }
     }
 
-    function loadFocusImage(des, angle = 1) {
-      const img = document.getElementById("mainImg"), ld = document.getElementById("imgLoader"), fb = document.getElementById("imgFb");
-      const url = getDesignImgUrl(des, angle), fbUrl = `${JEWBRIDGE_BASE}${des}.jpg`, key = `${des}_${angle}`;
+    function loadPdpImage(des, angle = 1) {
+      const img = document.getElementById("pdpImg"), sk = document.getElementById("pdpSkel"), fb = document.getElementById("pdpFb");
+      const url = getImgUrl(des, angle), fbUrl = `${JEWBRIDGE_BASE}${des}.jpg`, key = `${des}_${angle}`;
       img.dataset.key = key; fb.style.display = "none"; img.style.display = "block";
-      if (imgLoadedSet.has(url)) { img.src = url; img.style.opacity = "1"; ld.style.display = "none"; return; }
-      img.style.opacity = "0"; ld.style.display = "flex";
-      img.onload = () => { if (img.dataset.key !== key) return; imgLoadedSet.add(img.src); img.style.opacity = "1"; ld.style.display = "none"; };
-      img.onerror = () => { if (img.dataset.key !== key) return; if (img.src !== fbUrl) img.src = fbUrl; else { ld.style.display = "none"; img.style.display = "none"; fb.style.display = "flex"; } };
+      if (imgLoadedSet.has(url)) { img.src = url; img.classList.add("loaded"); sk.style.display = "none"; return; }
+      img.classList.remove("loaded"); sk.style.display = "block";
+      img.onload = () => { if (img.dataset.key !== key) return; imgLoadedSet.add(img.src); img.classList.add("loaded"); sk.style.display = "none"; };
+      img.onerror = () => { if (img.dataset.key !== key) return; if (img.src !== fbUrl) img.src = fbUrl; else { sk.style.display = "none"; img.style.display = "none"; fb.style.display = "block"; } };
       img.src = url;
     }
 
-    function renderAngleStrip(des) {
-      const strip = document.getElementById("angleStrip"), info = masterImgMap[des];
-      if (!info || !info[0] || info[1] <= 1) { strip.className = "angle-strip"; strip.innerHTML = ""; return; }
-      strip.className = "angle-strip show";
+    function renderPdpThumbs(des) {
+      const wrap = document.getElementById("pdpThumbs"), info = masterImgMap[des];
+      if (!info || !info[0] || info[1] <= 1) { wrap.className = "pdp-thumbs"; wrap.innerHTML = ""; return; }
+      wrap.className = "pdp-thumbs show";
       let h = "";
       for (let a = 1; a <= info[1]; a++) {
-        const u = getDesignImgUrl(des, a);
-        h += `<button type="button" class="angle-thumb ${a === currentAngle ? "active" : ""}" onclick="currentAngle=${a};loadFocusImage('${des}',${a});renderAngleStrip('${des}')"><img src="${u}" decoding="async"></button>`;
+        h += `<button type="button" class="pdp-thumb ${a === currentAngle ? "active" : ""}" onclick="currentAngle=${a};loadPdpImage('${des}',${a});renderPdpThumbs('${des}')"><img src="${getImgUrl(des, a)}" decoding="async"></button>`;
       }
-      strip.innerHTML = h;
+      wrap.innerHTML = h;
     }
 
     // ================= FIREBASE DRAFT ACTIONS =================
     function togglePickSku(sku) {
-      if (draftsMap[sku]) { removeDraft(sku); return; }
+      if (draftsMap[sku]) { removeDraft(sku); showToast(`Removed ${sku}`); return; }
       const s = skuByCode.get(sku); if (!s) return;
       let defTag = document.getElementById("defaultTagSel").value || "MTAR";
       if (pickMode === "active" && defTag === "MTAR") defTag = "IN-Active";
@@ -1376,52 +1712,47 @@
         qty: 1, remark: defTag === "IN-Active" ? "Deactivation" : (defTag === "Blocklist" ? "Non Moving" : "Addition"),
         by: currentUser, ts: Date.now()
       });
+      showToast(`Added ${sku} (${defTag})`);
     }
-
     function updateDraftField(sku, field, val) { db.ref(`ms_working/${currentStore}/drafts/${sku}/${field}`).set(val); }
     function removeDraft(sku) { db.ref(`ms_working/${currentStore}/drafts/${sku}`).remove(); }
-    function clearAllDrafts() {
-      if (!Object.keys(draftsMap).length || !confirm("Clear all live drafts for this store?")) return;
-      db.ref(`ms_working/${currentStore}/drafts`).remove();
-    }
 
-    // ================= DRAFTS DRAWER =================
-    function toggleDraftDrawer(open) {
-      document.getElementById("draftDrawer").classList.toggle("active", open);
-      document.getElementById("draftBackdrop").classList.toggle("active", open);
-      document.documentElement.classList.toggle("no-scroll", open);
-      document.body.classList.toggle("no-scroll", open);
-      if (open) renderDraftDrawer();
-    }
-
-    function renderDraftDrawer() {
+    // ================= SCREEN 4: DRAFTS BAG =================
+    function renderDraftsScreen() {
       const items = Object.values(draftsMap).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-      const uSel = document.getElementById("draftFilterUser"), curU = uSel.value;
+      const uSel = document.getElementById("drFilterUser"), curU = uSel.value;
       const users = Array.from(new Set(items.map(x => x.by).filter(Boolean))).sort();
-      uSel.innerHTML = `<option value="">All Users</option>` + users.map(u => `<option value="${esc(u)}" ${u === curU ? "selected" : ""}>${esc(u)}</option>`).join("");
-      const fU = uSel.value, fT = document.getElementById("draftFilterTag").value;
+      uSel.innerHTML = `<option value="">All Team Members</option>` + users.map(u => `<option value="${esc(u)}" ${u === curU ? "selected" : ""}>${esc(u)}</option>`).join("");
+      const fU = uSel.value, fT = document.getElementById("drFilterTag").value;
       const shown = items.filter(x => (!fU || x.by === fU) && (!fT || x.reqStatus === fT));
-      const body = document.getElementById("draftBody");
+      const wrap = document.getElementById("draftList");
+
       if (!shown.length) {
-        body.innerHTML = `<div style="text-align:center; padding:36px; color:var(--muted); font-size:0.84rem;">No drafts yet. Pick variants in Visual Picker.</div>`;
+        wrap.innerHTML = `<div style="text-align:center; padding:54px 20px; color:var(--muted); background:var(--surface); border-radius:16px;">Your drafts bag is empty. Open any AG to start picking variants.</div>`;
         return;
       }
 
-      body.innerHTML = shown.map(d => {
+      wrap.innerHTML = shown.map(d => {
         const opts = ["MTAR", "R-NPI", "S-NPI", "IN-Active", "Blocklist"].map(t => `<option value="${t}" ${d.reqStatus === t ? "selected" : ""}>${t}</option>`).join("");
-        return `<div class="draft-item">
-          <img class="draft-thumb" src="${getDesignImgUrl(d.design, 1)}" onerror="this.src='${JEWBRIDGE_BASE}${d.design}.jpg'">
-          <div class="draft-info">
-            <div class="draft-top"><span style="font-family:monospace; color:var(--accent);">${d.sku}</span><button style="background:none;border:none;color:var(--err);cursor:pointer;font-weight:800;font-size:1rem;padding:2px 6px;" onclick="removeDraft('${d.sku}')">✕</button></div>
-            <div class="draft-sub">${esc(d.ag)}</div>
-            <div class="draft-sub">By <b>${esc(d.by || "-")}</b> • Cur: ${esc(d.curStatus || "Not In MS")}</div>
-            <div class="draft-ctrls">
-              <select class="mini-sel" onchange="updateDraftField('${d.sku}','reqStatus',this.value)">${opts}</select>
-              <input type="number" min="1" max="10" class="mini-qty" value="${d.qty || 1}" onchange="updateDraftField('${d.sku}','qty',Math.max(1,parseInt(this.value,10)||1))">
-              <input type="text" class="mini-rem" style="flex:1;" value="${esc(d.remark || "")}" placeholder="Remark..." onchange="updateDraftField('${d.sku}','remark',this.value)">
+        return `
+          <div class="draft-card">
+            <img class="draft-img" src="${getImgUrl(d.design, 1)}" onerror="this.src='${JEWBRIDGE_BASE}${d.design}.jpg'">
+            <div class="draft-body">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="font-family:monospace; font-weight:800; font-size:0.94rem; color:var(--accent);">${d.sku}</div>
+                  <div style="font-size:0.78rem; color:var(--text-2); margin-top:2px;">${esc(d.ag)}</div>
+                  <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">Picked by <b>${esc(d.by || "-")}</b> • Current: ${esc(d.curStatus || "Not In MS")}</div>
+                </div>
+                <button class="icon-btn" style="width:32px; height:32px; color:var(--err);" onclick="removeDraft('${d.sku}')" title="Remove">✕</button>
+              </div>
+              <div class="var-controls" style="border-top:none; padding-top:2px;">
+                <select class="ctrl-select" onchange="updateDraftField('${d.sku}','reqStatus',this.value)">${opts}</select>
+                <input type="number" min="1" max="10" class="ctrl-qty" value="${d.qty || 1}" onchange="updateDraftField('${d.sku}','qty',Math.max(1,parseInt(this.value,10)||1))">
+                <input type="text" class="ctrl-rem" value="${esc(d.remark || "")}" placeholder="Remark..." onchange="updateDraftField('${d.sku}','remark',this.value)">
+              </div>
             </div>
-          </div>
-        </div>`;
+          </div>`;
       }).join("");
     }
 
@@ -1452,7 +1783,6 @@
           });
         }
       });
-
       const wb = XLSX.utils.book_new();
       if (msRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(msRows), "MS Input");
       if (blkRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(blkRows), "Blocklist");
@@ -1461,73 +1791,74 @@
 
     function exportWorkingExcel() {
       const items = Object.values(draftsMap);
-      if (!items.length) return alert("No drafts to export.");
+      if (!items.length) return showToast("No drafts to export");
       buildExcelWorkbook(items, `MS_Working_${currentStore}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast("Excel downloaded!");
     }
 
     async function markDraftsUploaded() {
       const items = Object.values(draftsMap);
-      if (!items.length) return alert("No drafts to mark as uploaded.");
-      if (!confirm(`Mark ${items.length} variants as Uploaded? They will move to Upload History and clear from Live Drafts.`)) return;
-
-      const batchId = `B_${Date.now()}`;
-      const batchItems = {};
+      if (!items.length) return showToast("No drafts to mark as uploaded");
+      if (!confirm(`Mark ${items.length} variants as Uploaded? They will move to Upload History and clear from Drafts.`)) return;
+      const batchId = `B_${Date.now()}`, batchItems = {};
       items.forEach(d => { batchItems[d.sku] = { ...d, closed: false }; });
-
       await db.ref(`ms_working/${currentStore}/uploads/${batchId}`).set({
         id: batchId, date: new Date().toISOString().slice(0, 10),
         by: currentUser, count: items.length, items: batchItems
       });
       await db.ref(`ms_working/${currentStore}/drafts`).remove();
-      toggleDraftDrawer(false);
-      switchTab("history");
+      showToast("Batch saved to Upload History");
+      navigate("history");
     }
 
-    // ================= TAB 3: UPLOAD HISTORY =================
-    function renderHistoryTab() {
-      const wrap = document.getElementById("historyContainer");
+    // ================= SCREEN 5: UPLOAD HISTORY =================
+    function renderHistoryScreen() {
+      const wrap = document.getElementById("historyList");
       const batches = Object.values(uploadsMap).sort((a, b) => (b.id || "").localeCompare(a.id || ""));
       if (!batches.length) {
-        wrap.innerHTML = `<div style="text-align:center; padding:44px; color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:12px;">No upload batches yet. Download Excel and click "✔ Mark as Uploaded" to track them here.</div>`;
+        wrap.innerHTML = `<div style="text-align:center; padding:54px 20px; color:var(--muted); background:var(--surface); border-radius:16px;">No upload batches yet. Download Excel from Drafts and click "Mark as Uploaded".</div>`;
         return;
       }
 
       wrap.innerHTML = batches.map(b => {
         const items = Object.values(b.items || {});
         let doneCnt = 0, pendCnt = 0;
-        const rowsHtml = items.map(it => {
+        const rows = items.map(it => {
           const live = skuByCode.get(it.sku), cur = live ? (live.msStatus || "Not In MS") : "Not In Report";
           const matched = cur.toUpperCase() === (it.reqStatus || "").toUpperCase();
           if (it.closed || matched) doneCnt++; else pendCnt++;
-          const stBadge = it.closed ? `<span class="badge b-muted">Closed</span>` : (matched ? `<span class="badge b-ok">✓ Updated</span>` : `<span class="badge b-warn">⏳ Pending</span>`);
-          return `<tr>
-            <td style="font-family:monospace; font-weight:700; color:var(--accent);">${it.sku}</td>
-            <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis;">${esc(it.ag)}</td>
-            <td><b>${esc(it.reqStatus)}</b></td>
-            <td>${esc(cur)}</td>
-            <td>${stBadge}</td>
-            <td>${!it.closed ? `<button class="btn btn-sm" onclick="closeHistoryItem('${b.id}','${it.sku}')">Close</button>` : ""}</td>
-          </tr>`;
+          const st = it.closed ? `<span class="pill-tag t-muted">Closed</span>` : (matched ? `<span class="pill-tag t-ok">Updated</span>` : `<span class="pill-tag t-warn">Pending</span>`);
+          return `
+            <div class="hist-row">
+              <div style="min-width:0;">
+                <div style="font-family:monospace; font-weight:700; font-size:0.88rem; color:var(--accent);">${it.sku}</div>
+                <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">${esc(it.ag)}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="font-size:0.78rem; color:var(--text-2);">Req: <b>${esc(it.reqStatus)}</b> → Now: <b>${esc(cur)}</b></span>
+                ${st}
+                ${!it.closed ? `<button class="btn btn-sm" onclick="closeHistoryItem('${b.id}','${it.sku}')">Close</button>` : ""}
+              </div>
+            </div>`;
         }).join("");
 
-        return `<div class="hist-card">
-          <div class="hist-head">
-            <div><b>Batch ${esc(b.date)}</b> • By ${esc(b.by || "-")} • ${items.length} variants</div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <span class="badge b-ok">Updated/Closed: ${doneCnt}</span>
-              <span class="badge b-warn">Pending: ${pendCnt}</span>
-              <button class="btn btn-sm btn-err" onclick="deleteHistoryBatch('${b.id}')">Delete</button>
+        return `
+          <div class="hist-batch">
+            <div class="hist-batch-head">
+              <div><b>Batch ${esc(b.date)}</b> <span style="color:var(--muted); font-size:0.8rem;">• By ${esc(b.by || "-")} • ${items.length} variants</span></div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="pill-tag t-ok">${doneCnt} Done</span>
+                <span class="pill-tag t-warn">${pendCnt} Pending</span>
+                <button class="btn btn-sm btn-danger" onclick="deleteHistoryBatch('${b.id}')">Delete</button>
+              </div>
             </div>
-          </div>
-          <div style="max-height:280px; overflow:auto; -webkit-overflow-scrolling:touch;">
-            <table class="ag-table"><thead><tr><th>SKU</th><th>AG</th><th>Requested</th><th>Current (Latest Report)</th><th>Status</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>
-          </div>
-        </div>`;
+            <div>${rows}</div>
+          </div>`;
       }).join("");
     }
 
-    function closeHistoryItem(batchId, sku) { db.ref(`ms_working/${currentStore}/uploads/${batchId}/items/${sku}/closed`).set(true); }
-    function deleteHistoryBatch(batchId) { if (confirm("Delete this upload batch from history?")) db.ref(`ms_working/${currentStore}/uploads/${batchId}`).remove(); }
+    function closeHistoryItem(bid, sku) { db.ref(`ms_working/${currentStore}/uploads/${bid}/items/${sku}/closed`).set(true); }
+    function deleteHistoryBatch(bid) { if (confirm("Delete this upload batch?")) db.ref(`ms_working/${currentStore}/uploads/${bid}`).remove(); }
 
     function closeAllCompletedHistory() {
       const updates = {};
@@ -1540,8 +1871,9 @@
           }
         });
       });
-      if (!Object.keys(updates).length) return alert("No newly completed items to close.");
+      if (!Object.keys(updates).length) return showToast("No newly completed items");
       db.ref().update(updates);
+      showToast("Closed all completed items");
     }
 
     function exportPendingHistoryExcel() {
@@ -1553,79 +1885,53 @@
           if (!cur || cur.toUpperCase() !== (it.reqStatus || "").toUpperCase()) pend.push(it);
         });
       });
-      if (!pend.length) return alert("No pending uploaded items!");
+      if (!pend.length) return showToast("No pending items!");
       buildExcelWorkbook(pend, `MS_Pending_Followup_${currentStore}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast("Pending follow-up Excel downloaded");
     }
 
-    // ================= NAVIGATION, LIGHTBOX, TOUCH SWIPE & SHORTCUTS =================
-    function navStep(dir) {
-      if (viewMode === "grid") {
-        const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
-        if (gridPage + dir >= 0 && gridPage + dir < tp) { gridPage += dir; renderGridView(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-      } else if (currentIdx + dir >= 0 && currentIdx + dir < filteredDesigns.length) {
-        currentIdx += dir; currentAngle = 1; renderFocusDesign();
-      }
+    async function resetAllTestData() {
+      if (!currentStore) return;
+      if (!confirm(`RESET ALL TEST DATA for ${currentStore}?\n\nDeletes all Firebase Drafts, Upload History, and Shortlist for ${currentStore}.`)) return;
+      await db.ref(`ms_working/${currentStore}`).remove();
+      starSet.clear(); starFilterOn = false; saveStars();
+      closeAllSheets();
+      showToast(`All test data for ${currentStore} cleared`);
     }
 
-    function navJump(val) {
-      const n = parseInt(val, 10) - 1;
-      if (viewMode === "grid") {
-        const tp = Math.max(1, Math.ceil(filteredDesigns.length / GRID_PAGE_SIZE));
-        if (!isNaN(n) && n >= 0 && n < tp) { gridPage = n; renderGridView(); }
-      } else if (!isNaN(n) && n >= 0 && n < filteredDesigns.length) {
-        currentIdx = n; currentAngle = 1; renderFocusDesign();
-      }
-    }
-
-    function syncLightbox() {
-      if (!filteredDesigns.length) return;
-      const g = filteredDesigns[currentIdx];
-      document.getElementById("lbTitle").innerText = `${g.design} • ${g.rows[0].ag}`;
-      document.getElementById("lbImg").src = getDesignImgUrl(g.design, currentAngle);
-      const isStar = starSet.has(g.design);
-      const lbSt = document.getElementById("lbStarBtn");
-      lbSt.classList.toggle("btn-star-on", isStar);
-      lbSt.innerText = isStar ? "★ Shortlisted" : "☆ Shortlist";
-    }
-
+    // ================= LIGHTBOX, TOUCH SWIPE & KEYBOARD =================
     function openLightbox() {
-      if (!filteredDesigns.length) return;
-      syncLightbox();
-      document.getElementById("lbModal").classList.add("active");
+      const g = filteredDesigns[currentDesignIdx]; if (!g) return;
+      document.getElementById("lbTitle").innerText = `${g.design} • ${g.rows[0].ag}`;
+      document.getElementById("lbImg").src = getImgUrl(g.design, currentAngle);
+      document.getElementById("lbOverlay").classList.add("active");
     }
-    function closeLightbox() { document.getElementById("lbModal").classList.remove("active"); }
+    function closeLightbox() { document.getElementById("lbOverlay").classList.remove("active"); }
 
-    // Android touch swipe on main image & lightbox
     function attachSwipe(elId, onLeft, onRight) {
       let sx = 0, sy = 0;
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.addEventListener("touchstart", e => {
-        sx = e.changedTouches[0].screenX; sy = e.changedTouches[0].screenY;
-      }, { passive: true });
+      const el = document.getElementById(elId); if (!el) return;
+      el.addEventListener("touchstart", e => { sx = e.changedTouches[0].screenX; sy = e.changedTouches[0].screenY; }, { passive: true });
       el.addEventListener("touchend", e => {
-        const dx = e.changedTouches[0].screenX - sx;
-        const dy = Math.abs(e.changedTouches[0].screenY - sy);
-        if (Math.abs(dx) > 48 && dy < 70) {
-          if (dx < 0) onLeft(); else onRight();
-        }
+        const dx = e.changedTouches[0].screenX - sx, dy = Math.abs(e.changedTouches[0].screenY - sy);
+        if (Math.abs(dx) > 48 && dy < 70) { if (dx < 0) onLeft(); else onRight(); }
       }, { passive: true });
     }
-    attachSwipe("mainImgFrame", () => navStep(1), () => navStep(-1));
-    attachSwipe("lbStage", () => { navStep(1); syncLightbox(); }, () => { navStep(-1); syncLightbox(); });
+    attachSwipe("pdpPhotoFrame", () => stepProduct(1), () => stepProduct(-1));
+    attachSwipe("lbStage", () => { stepProduct(1); openLightbox(); }, () => { stepProduct(-1); openLightbox(); });
 
     window.addEventListener("keydown", e => {
       if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
-      if (activeTab !== "picker") return;
-      if (e.key === "ArrowRight") { e.preventDefault(); navStep(1); if (document.getElementById("lbModal").classList.contains("active")) syncLightbox(); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); navStep(-1); if (document.getElementById("lbModal").classList.contains("active")) syncLightbox(); }
+      if (e.key === "Escape") { closeLightbox(); closeAllSheets(); return; }
+      if (currentScreen !== "product") return;
+      if (e.key === "ArrowRight") { e.preventDefault(); stepProduct(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stepProduct(-1); }
       else if (e.key === "s" || e.key === "S") { e.preventDefault(); toggleStarCurrent(); }
-      else if (e.key === "z" || e.key === "Z") { e.preventDefault(); document.getElementById("lbModal").classList.contains("active") ? closeLightbox() : openLightbox(); }
-      else if (e.key === "Escape") { closeLightbox(); toggleDraftDrawer(false); }
-      else if (viewMode === "focus" && e.key >= "1" && e.key <= "9") {
+      else if (e.key === "z" || e.key === "Z") { e.preventDefault(); document.getElementById("lbOverlay").classList.contains("active") ? closeLightbox() : openLightbox(); }
+      else if (e.key >= "1" && e.key <= "9") {
         const idx = parseInt(e.key, 10) - 1;
-        if (filteredDesigns.length && filteredDesigns[currentIdx].rows[idx]) {
-          e.preventDefault(); togglePickSku(filteredDesigns[currentIdx].rows[idx].sku);
+        if (filteredDesigns[currentDesignIdx] && filteredDesigns[currentDesignIdx].rows[idx]) {
+          e.preventDefault(); togglePickSku(filteredDesigns[currentDesignIdx].rows[idx].sku);
         }
       }
     });
